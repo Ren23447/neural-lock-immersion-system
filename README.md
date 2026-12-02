@@ -190,3 +190,10 @@ Neural Lock cannot enter active immersion until passing a deterministic four-sta
 ## Repository Purpose & Attribution
 
 This repository documents the original conceptual design, sectioned chip topology, vision and spatial audio engineering, hardware subsystems, safety model, and biological framework of the **Neural Lock Immersion System**. All architectural specifications and design documents committed here are authored by **Ren (Julian Riley Hunter)** to establish an open, timestamped record of the project's inception and ongoing development.
+
+
+## Other Post Links
+
+https://dev.to/ren23447/building-the-neural-lock-integrating-real-time-biometrics-with-immersive-web-interfaces-2fp2
+
+https://news.ycombinator.com/item?id=50731553
