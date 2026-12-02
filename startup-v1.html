@@ -216,7 +216,6 @@
       text-transform: uppercase;
     }
 
-    /* Solid white screen activated only once the white square takes up the full screen */
     .white-screen {
       position: fixed;
       inset: 0;
@@ -231,7 +230,6 @@
       pointer-events: auto;
     }
 
-    /* White circle + square dropping from top of screen, then square fills screen */
     .sigil-stage {
       position: fixed;
       inset: 0;
@@ -314,8 +312,6 @@
       z-index: 34;
     }
 
-    /* "Ready..." sits calm first, then black text glitches with inverted-style slices for 1s,
-       then screen corrupts to black (accelerating), ending in white text glitching in black */
     .ready-layer {
       position: fixed;
       inset: 0;
@@ -343,7 +339,6 @@
       transition: color 0.35s ease, text-shadow 0.35s ease;
     }
 
-    /* Black text glitching like the white glitch, but in inverted black/white slice contrast */
     .ready-glitch.black-glitching {
       color: #050507;
       animation: blackGlitchJitter 0.2s steps(2, end) infinite;
@@ -375,7 +370,6 @@
       animation: glitchSliceBottom 0.33s steps(2, end) infinite;
     }
 
-    /* White text glitching in black color once corruption to black finishes */
     .ready-glitch.white-glitch-black {
       color: #ffffff;
       text-shadow: 0 0 22px rgba(255, 255, 255, 0.35);
@@ -492,10 +486,8 @@
     <div class="complete-sub">Dropping Link Sigil</div>
   </div>
 
-  <!-- Solid white screen activated only once the white square takes up the full screen -->
   <div id="whiteScreen" class="white-screen"></div>
 
-  <!-- White circle + square dropping from top of screen, then square fills screen -->
   <div id="sigilStage" class="sigil-stage">
     <div id="sigilGroup" class="sigil-group">
       <div class="restored-circle"></div>
@@ -515,6 +507,438 @@
   </div>
 
   <script>
+    // Upgraded procedural Web Audio engine: preserves the 3D spatial wind/drone & sigil drop
+    // while upgrading loading ticks, step locks, completion, square expansion, cells rush,
+    // glitch bursts, and accelerating black-out corruption with multi-layered sci-fi sound design.
+    const sfx = (() => {
+      let ctx = null;
+      let masterGain = null;
+      let windGain = null;
+      let droneGain = null;
+      let noiseBuffer = null;
+      let started = false;
+
+      function createNoiseBuffer(audioCtx) {
+        const len = audioCtx.sampleRate * 2.5;
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.96300 * b1 + white * 0.2965164;
+          b2 = 0.57000 * b2 + white * 1.0526913;
+          data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.16;
+        }
+        return buf;
+      }
+
+      function init() {
+        if (started) {
+          if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        ctx = new AudioCtx();
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.45;
+        masterGain.connect(ctx.destination);
+
+        noiseBuffer = createNoiseBuffer(ctx);
+
+        // Preserved 3D spatial wind & harmonic drone
+        const windSrc = ctx.createBufferSource();
+        windSrc.buffer = noiseBuffer;
+        windSrc.loop = true;
+
+        const windFilter = ctx.createBiquadFilter();
+        windFilter.type = "bandpass";
+        windFilter.frequency.value = 340;
+        windFilter.Q.value = 1.6;
+
+        windGain = ctx.createGain();
+        windGain.gain.value = 0.14;
+
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(masterGain);
+        windSrc.start();
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.value = 62;
+        osc2.frequency.value = 124.5;
+
+        const droneFilter = ctx.createBiquadFilter();
+        droneFilter.type = "lowpass";
+        droneFilter.frequency.value = 220;
+
+        droneGain = ctx.createGain();
+        droneGain.gain.value = 0.11;
+
+        osc1.connect(droneFilter);
+        osc2.connect(droneFilter);
+        droneFilter.connect(droneGain);
+        droneGain.connect(masterGain);
+        osc1.start();
+        osc2.start();
+
+        started = true;
+      }
+
+      function updateEnvironmentAudio(time, isMoving, pitchRad) {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        void time;
+        void pitchRad;
+        if (windGain && windGain.gain) {
+          const targetVol = isMoving ? 0.24 : 0.13 + Math.sin(time * 0.0009) * 0.03;
+          windGain.gain.setTargetAtTime(Math.max(0.03, targetVol), now, 0.12);
+        }
+        if (droneGain && droneGain.gain) {
+          droneGain.gain.setTargetAtTime(0.11, now, 0.2);
+        }
+      }
+
+      function setAmbientMuted(muted) {
+        if (!started || !ctx) return;
+        const now = ctx.currentTime;
+        if (windGain) windGain.gain.setTargetAtTime(muted ? 0 : 0.14, now, 0.12);
+        if (droneGain) droneGain.gain.setTargetAtTime(muted ? 0 : 0.11, now, 0.12);
+      }
+
+      // Crisp dual-oscillator telemetry tick during loading steps
+      function playStepPulse(stepIdx, pctShown = 0) {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        const ratio = Math.max(0, Math.min(1, pctShown / 100));
+        const freq = 240 + stepIdx * 48 + ratio * 150;
+
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.065);
+
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(freq * 0.5, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.085, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+
+        osc.connect(gain);
+        sub.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(now);
+        sub.start(now);
+        osc.stop(now + 0.09);
+        sub.stop(now + 0.09);
+      }
+
+      // Resonant harmonic lock-in chime when a step reaches 100%
+      function playStepLock(stepIdx) {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        const root = 330 + stepIdx * 36;
+        const intervals = [1, 1.25, 1.5, 2];
+
+        intervals.forEach((mult, i) => {
+          const t0 = now + i * 0.028;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = i % 2 === 0 ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(root * mult, t0);
+
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.095 / (1 + i * 0.25), t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.28);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t0);
+          osc.stop(t0 + 0.3);
+        });
+      }
+
+      // Shimmering fifth + octave chord on Sequence Complete
+      function playSequenceComplete() {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        const notes = [220, 329.63, 440, 659.25];
+
+        notes.forEach((freq, idx) => {
+          const t0 = now + idx * 0.055;
+          const osc = ctx.createOscillator();
+          const overtone = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = "sine";
+          overtone.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t0);
+          overtone.frequency.setValueAtTime(freq * 1.003, t0);
+
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.11, t0 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.85);
+
+          osc.connect(gain);
+          overtone.connect(gain);
+          gain.connect(masterGain);
+
+          osc.start(t0);
+          overtone.start(t0);
+          osc.stop(t0 + 0.88);
+          overtone.stop(t0 + 0.88);
+        });
+      }
+
+      // Preserved signature sigil drop sound with subtle sub body
+      function playSigilDrop() {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(115, now + 0.58);
+
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(150, now);
+        sub.frequency.exponentialRampToValueAtTime(48, now + 0.62);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.64);
+
+        osc.connect(gain);
+        sub.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(now);
+        sub.start(now);
+        osc.stop(now + 0.66);
+        sub.stop(now + 0.66);
+      }
+
+      // Punchy filter-swept expansion as the white square fills the viewport
+      function playSquareExpand() {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const shimmer = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.72);
+
+        shimmer.type = "sine";
+        shimmer.frequency.setValueAtTime(220, now);
+        shimmer.frequency.exponentialRampToValueAtTime(1760, now + 0.72);
+
+        filter.type = "bandpass";
+        filter.Q.value = 2.2;
+        filter.frequency.setValueAtTime(260, now);
+        filter.frequency.exponentialRampToValueAtTime(2800, now + 0.65);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.78);
+
+        osc.connect(filter);
+        shimmer.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(now);
+        shimmer.start(now);
+        osc.stop(now + 0.8);
+        shimmer.stop(now + 0.8);
+      }
+
+      // Layered Doppler whoosh + crystalline bursts for flying cells rush
+      function playCellsRush() {
+        if (!started || !ctx || ctx.state !== "running" || !noiseBuffer) return;
+        const now = ctx.currentTime;
+
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.value = 3.2;
+        filter.frequency.setValueAtTime(240, now);
+        filter.frequency.exponentialRampToValueAtTime(2900, now + 0.34);
+        filter.frequency.exponentialRampToValueAtTime(340, now + 0.92);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.3, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.94);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        src.start(now);
+        src.stop(now + 0.96);
+
+        // Subtle high-tech ping accents
+        [0.08, 0.24, 0.42].forEach((offset, i) => {
+          const osc = ctx.createOscillator();
+          const pGain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(980 + i * 260, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(540 + i * 140, now + offset + 0.12);
+          pGain.gain.setValueAtTime(0.001, now + offset);
+          pGain.gain.linearRampToValueAtTime(0.06, now + offset + 0.01);
+          pGain.gain.exponentialRampToValueAtTime(0.0008, now + offset + 0.13);
+          osc.connect(pGain);
+          pGain.connect(masterGain);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.14);
+        });
+      }
+
+      // Clean signal cue when "Ready..." appears
+      function playReadyAppear() {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.setValueAtTime(660, now);
+        osc1.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+        osc2.frequency.setValueAtTime(990, now + 0.04);
+        osc2.frequency.exponentialRampToValueAtTime(740, now + 0.28);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.13, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.32);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(masterGain);
+
+        osc1.start(now);
+        osc2.start(now + 0.04);
+        osc1.stop(now + 0.34);
+        osc2.stop(now + 0.34);
+      }
+
+      // Sharp digital static + frequency jump for glitch slices
+      function playGlitchBurst(intensity = 1) {
+        if (!started || !ctx || ctx.state !== "running" || !noiseBuffer) return;
+        const now = ctx.currentTime;
+
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.value = 4.5;
+        filter.frequency.value = 1100 + Math.random() * 2200;
+
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.linearRampToValueAtTime(Math.min(0.24, 0.11 * intensity), now + 0.008);
+        nGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+
+        src.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(masterGain);
+        src.start(now);
+        src.stop(now + 0.085);
+
+        const tone = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        tone.type = "square";
+        tone.frequency.setValueAtTime(180 + Math.random() * 640, now);
+        tGain.gain.setValueAtTime(0.001, now);
+        tGain.gain.linearRampToValueAtTime(0.04 * intensity, now + 0.006);
+        tGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+        tone.connect(tGain);
+        tGain.connect(masterGain);
+        tone.start(now);
+        tone.stop(now + 0.06);
+      }
+
+      // Accelerating sub-bass drop + filtered static swell during screen corruption to black
+      function playCorruptionRamp(durationSec = 2.4) {
+        if (!started || !ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = "sawtooth";
+        sub.frequency.setValueAtTime(165, now);
+        sub.frequency.exponentialRampToValueAtTime(34, now + durationSec);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(620, now);
+        filter.frequency.exponentialRampToValueAtTime(2400, now + durationSec * 0.78);
+        filter.frequency.exponentialRampToValueAtTime(120, now + durationSec);
+
+        subGain.gain.setValueAtTime(0.01, now);
+        subGain.gain.linearRampToValueAtTime(0.18, now + durationSec * 0.75);
+        subGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+
+        sub.connect(filter);
+        filter.connect(subGain);
+        subGain.connect(masterGain);
+        sub.start(now);
+        sub.stop(now + durationSec + 0.05);
+
+        if (noiseBuffer) {
+          const nSrc = ctx.createBufferSource();
+          nSrc.buffer = noiseBuffer;
+          const hp = ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.setValueAtTime(700, now);
+          hp.frequency.exponentialRampToValueAtTime(2600, now + durationSec * 0.85);
+
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.linearRampToValueAtTime(0.14, now + durationSec * 0.8);
+          nGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+
+          nSrc.connect(hp);
+          hp.connect(nGain);
+          nGain.connect(masterGain);
+          nSrc.start(now);
+          nSrc.stop(now + durationSec + 0.05);
+        }
+      }
+
+      return {
+        init,
+        updateEnvironmentAudio,
+        setAmbientMuted,
+        playStepPulse,
+        playStepLock,
+        playSequenceComplete,
+        playSigilDrop,
+        playSquareExpand,
+        playCellsRush,
+        playReadyAppear,
+        playGlitchBurst,
+        playCorruptionRamp
+      };
+    })();
+
     const STEPS = [
       {
         code: "SYS-01",
@@ -610,12 +1034,18 @@
     window.addEventListener("resize", resize);
     resize();
 
-    // WebXR 3D environment prompt & session hookup (for Oculus / Quest browser)
+    function unlockAudioOnGesture() {
+      sfx.init();
+    }
+    window.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
+    window.addEventListener("keydown", unlockAudioOnGesture, { passive: true });
+
     let xrSession = null;
     let xrRefSpace = null;
     let vrEnvironmentPrompted = false;
 
     async function requestOculus3DEnvironment(userInitiated = false) {
+      sfx.init();
       if (!navigator.xr || typeof navigator.xr.requestSession !== "function") {
         if (userInitiated) {
           probeText.textContent = "WebXR 3D environment API unavailable on this browser — running desktop VR sim.";
@@ -673,13 +1103,11 @@
           vrRig.z = -pos.z * 120;
           vrRig.y = -pos.y * 60;
 
-          // Extract pitch & yaw from viewer quaternion so looking straight up/down works naturally on headset
           const q = pose.transform.orientation;
-          const sinp = 2 * (q.w * q.y - q.z * q.x);
           const yaw = Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
           const pitch = Math.asin(Math.max(-1, Math.min(1, 2 * (q.w * q.x - q.y * q.z))));
           vrRig.yaw = -yaw;
-          vrRig.pitch = Math.max(-Math.PI * 0.49, Math.min(Math.PI * 0.49, pitch));
+          vrRig.pitch = Math.max(-Math.PI * 0.488, Math.min(Math.PI * 0.488, pitch));
         }
       }
       xrSession.requestAnimationFrame(onXRFrame);
@@ -689,7 +1117,6 @@
       requestOculus3DEnvironment(true);
     });
 
-    // Full realistic vertical look range (nearly straight up to straight down: -88 deg to +88 deg)
     const MAX_PITCH = Math.PI * 0.488;
 
     const vrRig = {
@@ -768,6 +1195,7 @@
     let dragging = false;
     let lastX = 0, lastY = 0;
     let sequenceActive = true;
+    let lastStepPulseTime = 0;
 
     function requestPreviewPointerLock() {
       if (!sequenceActive) return;
@@ -831,6 +1259,10 @@
 
       if (moving) recordClearSpot();
       pruneClearSpots();
+
+      if (sequenceActive) {
+        sfx.updateEnvironmentAudio(time, moving, vrRig.pitch);
+      }
     }
 
     function projectWorld(wx, wy, wz) {
@@ -877,7 +1309,6 @@
     function drawAnimusScene(time) {
       const t = time * 0.0024;
 
-      // Pitch shifts the sky/horizon band dynamically so looking straight up shows zenith & looking down shows ground
       const horizonY = h * (0.52 - Math.sin(vrRig.pitch) * 0.42);
       const sky = sCtx.createLinearGradient(0, 0, 0, h);
       sky.addColorStop(0, "#02040a");
@@ -887,7 +1318,6 @@
       sCtx.fillStyle = sky;
       sCtx.fillRect(0, 0, w, h);
 
-      // 1. Floor grid particles
       const gridStep = 34;
       const span = 476;
       const startX = Math.floor((vrRig.x - span) / gridStep) * gridStep;
@@ -909,7 +1339,6 @@
         }
       }
 
-      // 2. 3D traveling wave particles & crest filaments
       const waveOriginX = Math.floor(vrRig.x / WAVE_SPACING) * WAVE_SPACING;
       const waveOriginZ = Math.floor(vrRig.z / WAVE_SPACING) * WAVE_SPACING;
       const halfR = Math.floor(WAVE_ROWS / 2);
@@ -970,7 +1399,6 @@
         }
       }
 
-      // 3. VR spatial depth reference beacons (tall vertical guides visible when looking up or across)
       for (const beacon of vrRig.spatialBeacons) {
         const baseP = projectWorld(beacon.x, 0, beacon.z);
         const topP = projectWorld(beacon.x, -beacon.height * 2.2, beacon.z);
@@ -990,7 +1418,6 @@
         drawMicroGrain(sCtx, topP.sx, topP.sy, Math.max(1.2, 2.2 * topP.scale), true);
       }
 
-      // 4. Air particles throughout full vertical 3D volume (up to zenith and down to floor)
       for (let i = 0; i < airParticles.length; i++) {
         const ap = airParticles[i];
         ap.x += ap.vx + Math.sin(t * 0.9 + ap.twinkle) * 0.25;
@@ -1016,7 +1443,6 @@
         drawMicroGrain(sCtx, p.sx, p.sy, r, ap.tint === "violet");
       }
 
-      // 5. Wind currents sweeping through 3D space
       sCtx.lineWidth = 1;
       for (let i = 0; i < windStreaks.length; i++) {
         const ws = windStreaks[i];
@@ -1069,6 +1495,7 @@
       cCtx.clearRect(0, 0, w, h);
       rushCells = Array.from({ length: 34 }, () => spawnRushCell());
       rushCellsActive = true;
+      sfx.playCellsRush();
 
       const startTime = performance.now();
       const rushDuration = 950;
@@ -1128,10 +1555,22 @@
       requestAnimationFrame(tick);
     }
 
-    // Black-and-white only screen corruption: starts slow after 1s of black glitching,
-    // then accelerates with crisp monochrome scan/block artifacts into full black,
-    // finishing with white text glitching in black
     let pixelAnimId = null;
+    let glitchSoundInterval = null;
+
+    function startGlitchSoundLoop(getIntensity) {
+      if (glitchSoundInterval) clearInterval(glitchSoundInterval);
+      glitchSoundInterval = setInterval(() => {
+        sfx.playGlitchBurst(getIntensity());
+      }, 145);
+    }
+
+    function stopGlitchSoundLoop() {
+      if (glitchSoundInterval) {
+        clearInterval(glitchSoundInterval);
+        glitchSoundInterval = null;
+      }
+    }
 
     function startMonochromeScreenCorruption(onDone) {
       if (pixelAnimId) cancelAnimationFrame(pixelAnimId);
@@ -1161,17 +1600,16 @@
 
       const startTime = performance.now();
       const duration = 2400;
+      sfx.playCorruptionRamp(duration / 1000);
 
       function step(now) {
         const linearT = Math.min(1, (now - startTime) / duration);
-        // Starts slow, then ramps up rapidly in the second half
         const accelCurve = linearT < 0.45
           ? linearT * 0.42
           : 0.189 + Math.pow((linearT - 0.45) / 0.55, 2.6) * 0.811;
 
         pCtx.clearRect(0, 0, w, h);
 
-        // Monochrome scan/tear streaks that intensify as corruption speeds up
         const streakCount = Math.floor(2 + accelCurve * 16);
         for (let s = 0; s < streakCount; s++) {
           const sy = Math.random() * h;
@@ -1205,6 +1643,7 @@
           pCtx.fillRect(0, 0, w, h);
           readyGlitch.classList.remove("black-glitching");
           readyGlitch.classList.add("white-glitch-black");
+          startGlitchSoundLoop(() => 0.75);
           if (onDone) onDone();
         }
       }
@@ -1231,6 +1670,7 @@
 
     function clearTimers() {
       if (progressInterval) clearInterval(progressInterval);
+      stopGlitchSoundLoop();
       if (pixelAnimId) {
         cancelAnimationFrame(pixelAnimId);
         pixelAnimId = null;
@@ -1250,6 +1690,7 @@
       stepPct.textContent = "0%";
       barFill.style.width = "0%";
       probeText.textContent = item.probes[0];
+      lastStepPulseTime = 0;
 
       progressInterval = setInterval(() => {
         if (token !== runToken) {
@@ -1261,6 +1702,12 @@
         stepPct.textContent = `${shown}%`;
         barFill.style.width = `${shown}%`;
 
+        const now = performance.now();
+        if (shown < 100 && now - lastStepPulseTime > 210) {
+          lastStepPulseTime = now;
+          sfx.playStepPulse(index, shown);
+        }
+
         const pIdx = Math.min(
           item.probes.length - 1,
           Math.floor((shown / 100) * item.probes.length)
@@ -1270,6 +1717,7 @@
         if (pct >= 100) {
           clearInterval(progressInterval);
           lockText.textContent = "LOCKED";
+          sfx.playStepLock(index);
           schedule(() => {
             if (token === runToken) onDone();
           }, 240);
@@ -1280,20 +1728,21 @@
     function runEndSequence(token) {
       if (token !== runToken) return;
       sequenceActive = false;
+      sfx.setAmbientMuted(true);
       vrEntryBtn.classList.add("hidden");
       if (document.pointerLockElement && document.exitPointerLock) {
         try { document.exitPointerLock(); } catch (_) {}
       }
 
-      // 1. "Sequence Complete"
       hudLayer.classList.add("fading");
       completeBanner.classList.add("show");
+      sfx.playSequenceComplete();
 
-      // 2. Drop the white circle + square in from the top of the screen
       schedule(() => {
         if (token !== runToken) return;
         completeBanner.classList.remove("show");
         sigilStage.classList.add("active");
+        sfx.playSigilDrop();
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             sigilGroup.classList.add("dropped");
@@ -1301,32 +1750,31 @@
         });
       }, 1150);
 
-      // 3. Expand the white square until it fills the entire screen
       schedule(() => {
         if (token !== runToken) return;
         sigilGroup.classList.add("square-filling");
+        sfx.playSquareExpand();
       }, 1950);
 
-      // 4. Only once the white square takes up the full screen, lock pure white & rush cells
       schedule(() => {
         if (token !== runToken) return;
         whiteScreen.classList.add("locked-white");
         startQuickCellsRush(() => {
           if (token !== runToken) return;
 
-          // 5. 3s after cells rush past, "Ready..." appears calm first
           schedule(() => {
             if (token !== runToken) return;
             readyLayer.classList.add("show");
+            sfx.playReadyAppear();
 
-            // 6. After a brief pause, black text glitches with inverted-style slices for 1 full second
             schedule(() => {
               if (token !== runToken) return;
               readyGlitch.classList.add("black-glitching");
+              startGlitchSoundLoop(() => 0.85);
 
-              // 7. Only after 1 full second of black glitching does screen slowly corrupt to black and accelerate
               schedule(() => {
                 if (token !== runToken) return;
+                stopGlitchSoundLoop();
                 startMonochromeScreenCorruption(() => {
                   if (token !== runToken) return;
                   whiteReplayWrap.classList.add("visible");
@@ -1342,6 +1790,7 @@
       const token = ++runToken;
       clearTimers();
       sequenceActive = true;
+      sfx.setAmbientMuted(false);
 
       rushCellsActive = false;
       cCtx.clearRect(0, 0, w, h);
@@ -1370,7 +1819,10 @@
       next();
     }
 
-    replayBtn.addEventListener("click", startSequence);
+    replayBtn.addEventListener("click", () => {
+      sfx.init();
+      startSequence();
+    });
     startSequence();
   </script>
 </body>
