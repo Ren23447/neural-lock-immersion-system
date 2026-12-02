@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEURAL-LOCK // Animus Wave Plain &amp; VR Link Sequence</title>
+  <style>
+    :root {
+      --bg-void: #04060f;
+      --violet: #a855f7;
+      --violet-bright: #d8b4fe;
+      --crimson: #ef4444;
+      --emerald: #34d399;
+      --white: #ffffff;
+      --text-dim: #9aa2c8;
+      --hud-line: rgba(216, 180, 254, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--white);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #spaceCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      cursor: crosshair;
+    }
+
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 40px;
+      transition: opacity 0.55s ease;
+    }
+
+    .hud-layer.fading {
+      opacity: 0;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--hud-line);
+      padding-bottom: 12px;
+    }
+
+    .hud-title {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      color: var(--violet-bright);
+      text-transform: uppercase;
+    }
+
+    .hud-hint {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--text-dim);
+    }
+
+    .hud-center {
+      align-self: center;
+      text-align: center;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+    }
+
+    .step-code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      color: var(--crimson);
+      text-transform: uppercase;
+    }
+
+    .step-name {
+      font-size: clamp(18px, 2.5vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .step-pct {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: clamp(24px, 3.2vw, 36px);
+      font-weight: 700;
+      color: var(--violet-bright);
+      margin-top: 4px;
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+    }
+
+    .probe-text {
+      color: var(--text-dim);
+    }
+
+    .lock-text {
+      color: var(--emerald);
+      letter-spacing: 0.16em;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--violet), var(--crimson));
+      transition: width 0.1s linear;
+    }
+
+    .vr-entry-btn {
+      position: fixed;
+      top: 64px;
+      right: 40px;
+      z-index: 8;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--white);
+      background: rgba(16, 12, 32, 0.78);
+      border: 1px solid rgba(216, 180, 254, 0.55);
+      border-radius: 999px;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, opacity 0.4s ease;
+    }
+
+    .vr-entry-btn:hover {
+      background: rgba(168, 85, 247, 0.35);
+      border-color: var(--white);
+    }
+
+    .vr-entry-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .complete-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    .complete-banner.show {
+      opacity: 1;
+    }
+
+    .complete-heading {
+      font-size: clamp(26px, 4.5vw, 48px);
+      font-weight: 800;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--white);
+      text-shadow: 0 0 28px rgba(216, 180, 254, 0.75);
+    }
+
+    .complete-sub {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: var(--violet-bright);
+      margin-top: 8px;
+      text-transform: uppercase;
+    }
+
+    /* Solid white screen activated only once the white square takes up the full screen */
+    .white-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .white-screen.locked-white {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* White circle + square dropping from top of screen, then square fills screen */
+    .sigil-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .sigil-stage.active {
+      opacity: 1;
+    }
+
+    .sigil-group {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-78vh) scale(0.92);
+      opacity: 0;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+
+    .sigil-group.dropped {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .restored-circle {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid #d8b4fe;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
+      background: rgba(255, 255, 255, 0.94);
+      transition: opacity 0.35s ease, transform 0.65s ease;
+    }
+
+    .sigil-group.square-filling .restored-circle {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+
+    .white-square {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      background: #ffffff;
+      border: 3px solid #a855f7;
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.45);
+      transform: rotate(45deg) scale(1);
+      transition: transform 0.78s cubic-bezier(0.35, 0, 0.65, 1), border-color 0.35s ease;
+    }
+
+    .sigil-group.square-filling .white-square {
+      transform: rotate(45deg) scale(24);
+      border-color: #ffffff;
+    }
+
+    #cellsCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    #pixelCorruptCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 34;
+    }
+
+    /* "Ready..." sits calm first, then black text glitches with inverted-style slices for 1s,
+       then screen corrupts to black (accelerating), ending in white text glitching in black */
+    .ready-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 36;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .ready-layer.show {
+      opacity: 1;
+    }
+
+    .ready-glitch {
+      position: relative;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      color: #050507;
+      transition: color 0.35s ease, text-shadow 0.35s ease;
+    }
+
+    /* Black text glitching like the white glitch, but in inverted black/white slice contrast */
+    .ready-glitch.black-glitching {
+      color: #050507;
+      animation: blackGlitchJitter 0.2s steps(2, end) infinite;
+    }
+
+    .ready-glitch::before,
+    .ready-glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .ready-glitch.black-glitching::before,
+    .ready-glitch.black-glitching::after {
+      opacity: 0.95;
+    }
+
+    .ready-glitch.black-glitching::before {
+      color: #ffffff;
+      text-shadow: -1px 0 #050507, 1px 0 #050507;
+      animation: glitchSliceTop 0.42s steps(2, end) infinite;
+    }
+
+    .ready-glitch.black-glitching::after {
+      color: #050507;
+      text-shadow: -1px 0 #ffffff, 1px 0 #ffffff;
+      animation: glitchSliceBottom 0.33s steps(2, end) infinite;
+    }
+
+    /* White text glitching in black color once corruption to black finishes */
+    .ready-glitch.white-glitch-black {
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(255, 255, 255, 0.35);
+      animation: whiteGlitchJitter 0.2s steps(2, end) infinite;
+    }
+
+    .ready-glitch.white-glitch-black::before,
+    .ready-glitch.white-glitch-black::after {
+      opacity: 1;
+      color: #050507;
+    }
+
+    .ready-glitch.white-glitch-black::before {
+      animation: glitchSliceTop 0.4s steps(2, end) infinite;
+    }
+
+    .ready-glitch.white-glitch-black::after {
+      animation: glitchSliceBottom 0.3s steps(2, end) infinite;
+    }
+
+    @keyframes blackGlitchJitter {
+      0%   { transform: translate(0, 0) skewX(0deg); }
+      25%  { transform: translate(-2px, 1px) skewX(-3deg); }
+      50%  { transform: translate(2px, -1px) skewX(3deg); }
+      75%  { transform: translate(-1px, -1px) skewX(-1deg); }
+      100% { transform: translate(1px, 1px) skewX(0deg); }
+    }
+
+    @keyframes whiteGlitchJitter {
+      0%   { transform: translate(0, 0) skewX(0deg); }
+      25%  { transform: translate(-2px, 1px) skewX(-4deg); }
+      50%  { transform: translate(2px, -1px) skewX(3deg); }
+      75%  { transform: translate(-1px, -1px) skewX(-2deg); }
+      100% { transform: translate(1px, 1px) skewX(0deg); }
+    }
+
+    @keyframes glitchSliceTop {
+      0%   { clip-path: inset(10% 0 66% 0); transform: translate(-5px, -1px); }
+      50%  { clip-path: inset(54% 0 20% 0); transform: translate(5px, 2px); }
+      100% { clip-path: inset(26% 0 46% 0); transform: translate(-4px, 1px); }
+    }
+
+    @keyframes glitchSliceBottom {
+      0%   { clip-path: inset(68% 0 8% 0); transform: translate(5px, 1px); }
+      50%  { clip-path: inset(18% 0 54% 0); transform: translate(-5px, -2px); }
+      100% { clip-path: inset(46% 0 28% 0); transform: translate(4px, -1px); }
+    }
+
+    .white-replay-wrap {
+      position: fixed;
+      bottom: 28px;
+      right: 32px;
+      z-index: 42;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .white-replay-wrap.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .replay-btn {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: rgba(14, 12, 26, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      border-radius: 999px;
+      padding: 9px 20px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .replay-btn:hover {
+      background: rgba(168, 85, 247, 0.35);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="spaceCanvas"></canvas>
+
+  <button id="vrEntryBtn" class="vr-entry-btn" type="button">Enter 3D VR Environment</button>
+
+  <section id="hudLayer" class="hud-layer" aria-live="polite">
+    <header class="hud-top">
+      <div class="hud-title">NEURAL-LOCK // ANIMUS VR TEST RIG</div>
+      <div id="stepCounter" class="hud-hint">STEP 01 / 05 // MOVE: WASD / ARROWS · FULL UP/DOWN LOOK</div>
+    </header>
+
+    <div class="hud-center">
+      <div id="stepCode" class="step-code">SYS-01</div>
+      <div id="stepName" class="step-name">Signal Bus</div>
+      <div id="stepPct" class="step-pct">0%</div>
+    </div>
+
+    <footer class="hud-bottom">
+      <div class="hud-status-row">
+        <span id="probeText" class="probe-text">Requesting 3D VR environment &amp; sensor bus...</span>
+        <span id="lockText" class="lock-text">LOADING</span>
+      </div>
+      <div class="bar-bg">
+        <div id="barFill" class="bar-fill"></div>
+      </div>
+    </footer>
+  </section>
+
+  <div id="completeBanner" class="complete-banner" aria-live="polite">
+    <div class="complete-heading">Sequence Complete</div>
+    <div class="complete-sub">Dropping Link Sigil</div>
+  </div>
+
+  <!-- Solid white screen activated only once the white square takes up the full screen -->
+  <div id="whiteScreen" class="white-screen"></div>
+
+  <!-- White circle + square dropping from top of screen, then square fills screen -->
+  <div id="sigilStage" class="sigil-stage">
+    <div id="sigilGroup" class="sigil-group">
+      <div class="restored-circle"></div>
+      <div class="white-square"></div>
+    </div>
+  </div>
+
+  <canvas id="cellsCanvas"></canvas>
+  <canvas id="pixelCorruptCanvas"></canvas>
+
+  <div id="readyLayer" class="ready-layer" aria-live="polite">
+    <div id="readyGlitch" class="ready-glitch" data-text="Ready...">Ready...</div>
+  </div>
+
+  <div id="whiteReplayWrap" class="white-replay-wrap">
+    <button id="replayBtn" class="replay-btn" type="button">Replay Sequence</button>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        code: "SYS-01",
+        name: "Signal Bus",
+        probes: [
+          "Requesting 3D environment session & bus...",
+          "Checking low-latency packet bridge...",
+          "Verifying bus continuity...",
+          "Signal bus locked."
+        ]
+      },
+      {
+        code: "SYS-02",
+        name: "Phase Sync",
+        probes: [
+          "Aligning stereo horizon & full vertical pitch...",
+          "Calibrating head & headset drift...",
+          "Locking wave synchronization...",
+          "Phase sync stabilized."
+        ]
+      },
+      {
+        code: "SYS-03",
+        name: "Safety Anchor",
+        probes: [
+          "Arming cognitive return anchor...",
+          "Testing manual unlink safeguard...",
+          "Confirming threshold clamps...",
+          "Safety anchor armed."
+        ]
+      },
+      {
+        code: "SYS-04",
+        name: "Spatial Plain",
+        probes: [
+          "Streaming floor grid, zenith & depth beacons...",
+          "Updating proximity clear radius...",
+          "Propagating 3D particle waves & wind...",
+          "Spatial plain active."
+        ]
+      },
+      {
+        code: "SYS-05",
+        name: "Chamber Lock",
+        probes: [
+          "Verifying 3D VR tracking volume lock...",
+          "Opening immersion link stream...",
+          "Finalizing headset test readiness...",
+          "Chamber lock complete."
+        ]
+      }
+    ];
+
+    const spaceCanvas = document.getElementById("spaceCanvas");
+    const sCtx = spaceCanvas.getContext("2d", { alpha: false });
+
+    const cellsCanvas = document.getElementById("cellsCanvas");
+    const cCtx = cellsCanvas.getContext("2d");
+
+    const pixelCorruptCanvas = document.getElementById("pixelCorruptCanvas");
+    const pCtx = pixelCorruptCanvas.getContext("2d");
+
+    const vrEntryBtn = document.getElementById("vrEntryBtn");
+    const hudLayer = document.getElementById("hudLayer");
+    const stepCounter = document.getElementById("stepCounter");
+    const stepCode = document.getElementById("stepCode");
+    const stepName = document.getElementById("stepName");
+    const stepPct = document.getElementById("stepPct");
+    const probeText = document.getElementById("probeText");
+    const lockText = document.getElementById("lockText");
+    const barFill = document.getElementById("barFill");
+
+    const completeBanner = document.getElementById("completeBanner");
+    const whiteScreen = document.getElementById("whiteScreen");
+    const sigilStage = document.getElementById("sigilStage");
+    const sigilGroup = document.getElementById("sigilGroup");
+    const readyLayer = document.getElementById("readyLayer");
+    const readyGlitch = document.getElementById("readyGlitch");
+    const whiteReplayWrap = document.getElementById("whiteReplayWrap");
+    const replayBtn = document.getElementById("replayBtn");
+
+    let w = 0, h = 0;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      for (const [cv, cx] of [[spaceCanvas, sCtx], [cellsCanvas, cCtx], [pixelCorruptCanvas, pCtx]]) {
+        cv.width = Math.floor(w * dpr);
+        cv.height = Math.floor(h * dpr);
+        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // WebXR 3D environment prompt & session hookup (for Oculus / Quest browser)
+    let xrSession = null;
+    let xrRefSpace = null;
+    let vrEnvironmentPrompted = false;
+
+    async function requestOculus3DEnvironment(userInitiated = false) {
+      if (!navigator.xr || typeof navigator.xr.requestSession !== "function") {
+        if (userInitiated) {
+          probeText.textContent = "WebXR 3D environment API unavailable on this browser — running desktop VR sim.";
+        }
+        return false;
+      }
+
+      try {
+        const supported = navigator.xr.isSessionSupported
+          ? await navigator.xr.isSessionSupported("immersive-vr").catch(() => true)
+          : true;
+        if (!supported) {
+          if (userInitiated) {
+            probeText.textContent = "Immersive 3D VR not supported in current mode — using desktop VR preview.";
+          }
+          return false;
+        }
+
+        if (xrSession) return true;
+
+        const session = await navigator.xr.requestSession("immersive-vr", {
+          optionalFeatures: ["local-floor", "bounded-floor", "hand-tracking"]
+        });
+        xrSession = session;
+        xrRefSpace = await session.requestReferenceSpace("local-floor").catch(
+          () => session.requestReferenceSpace("local")
+        ).catch(() => null);
+
+        vrEntryBtn.textContent = "3D VR Environment Active";
+        probeText.textContent = "3D VR environment connected — headset pitch/yaw/position active.";
+
+        session.addEventListener("end", () => {
+          xrSession = null;
+          xrRefSpace = null;
+          vrEntryBtn.textContent = "Enter 3D VR Environment";
+        });
+
+        session.requestAnimationFrame(onXRFrame);
+        return true;
+      } catch (err) {
+        if (userInitiated) {
+          probeText.textContent = "3D VR environment request declined or pending headset gesture.";
+        }
+        return false;
+      }
+    }
+
+    function onXRFrame(time, frame) {
+      if (!xrSession) return;
+      if (xrRefSpace && frame && typeof frame.getViewerPose === "function") {
+        const pose = frame.getViewerPose(xrRefSpace);
+        if (pose && pose.transform) {
+          const pos = pose.transform.position;
+          vrRig.x = pos.x * 120;
+          vrRig.z = -pos.z * 120;
+          vrRig.y = -pos.y * 60;
+
+          // Extract pitch & yaw from viewer quaternion so looking straight up/down works naturally on headset
+          const q = pose.transform.orientation;
+          const sinp = 2 * (q.w * q.y - q.z * q.x);
+          const yaw = Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+          const pitch = Math.asin(Math.max(-1, Math.min(1, 2 * (q.w * q.x - q.y * q.z))));
+          vrRig.yaw = -yaw;
+          vrRig.pitch = Math.max(-Math.PI * 0.49, Math.min(Math.PI * 0.49, pitch));
+        }
+      }
+      xrSession.requestAnimationFrame(onXRFrame);
+    }
+
+    vrEntryBtn.addEventListener("click", () => {
+      requestOculus3DEnvironment(true);
+    });
+
+    // Full realistic vertical look range (nearly straight up to straight down: -88 deg to +88 deg)
+    const MAX_PITCH = Math.PI * 0.488;
+
+    const vrRig = {
+      x: 0,
+      y: 0,
+      z: 0,
+      eyeHeight: 58,
+      yaw: 0,
+      pitch: 0.16,
+      fovScale: 0.85,
+      spatialBeacons: [
+        { x: 0, z: 260, height: 110, label: "N-260" },
+        { x: 240, z: 160, height: 85, label: "E-240" },
+        { x: -240, z: 160, height: 85, label: "W-240" },
+        { x: 0, z: -260, height: 95, label: "S-260" }
+      ]
+    };
+
+    const clearedSpots = [];
+    const CLEAR_RADIUS = 48;
+    const REAPPEAR_DIST = 135;
+
+    function recordClearSpot() {
+      const last = clearedSpots[clearedSpots.length - 1];
+      if (!last || Math.hypot(vrRig.x - last.x, vrRig.z - last.z) > 16) {
+        clearedSpots.push({ x: vrRig.x, z: vrRig.z });
+        if (clearedSpots.length > 26) clearedSpots.shift();
+      }
+    }
+
+    function pruneClearSpots() {
+      for (let i = clearedSpots.length - 1; i >= 0; i--) {
+        if (Math.hypot(vrRig.x - clearedSpots[i].x, vrRig.z - clearedSpots[i].z) > REAPPEAR_DIST) {
+          clearedSpots.splice(i, 1);
+        }
+      }
+    }
+
+    function isFloorCleared(wx, wz) {
+      if (Math.hypot(wx - vrRig.x, wz - vrRig.z) < CLEAR_RADIUS) return true;
+      for (let i = 0; i < clearedSpots.length; i++) {
+        if (Math.hypot(wx - clearedSpots[i].x, wz - clearedSpots[i].z) < CLEAR_RADIUS * 0.85) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    const WAVE_COLS = 40;
+    const WAVE_ROWS = 26;
+    const WAVE_SPACING = 24;
+
+    const airParticles = Array.from({ length: 340 }, (_, i) => ({
+      x: (Math.random() - 0.5) * 1050,
+      y: -(Math.random() * 440 + 6),
+      z: (Math.random() - 0.5) * 1050,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: -0.04 - Math.random() * 0.08,
+      vz: (Math.random() - 0.5) * 0.22,
+      size: i % 4 === 0 ? 1.5 : 0.95,
+      twinkle: Math.random() * Math.PI * 2,
+      tint: i % 5 === 0 ? "violet" : "white"
+    }));
+
+    const windStreaks = Array.from({ length: 52 }, () => ({
+      x: (Math.random() - 0.5) * 980,
+      y: -(Math.random() * 300 + 18),
+      z: (Math.random() - 0.5) * 980,
+      speed: 2.8 + Math.random() * 3.4,
+      length: 26 + Math.random() * 34,
+      waveOffset: Math.random() * Math.PI * 2,
+      alpha: 0.16 + Math.random() * 0.24
+    }));
+
+    const keys = {};
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    let sequenceActive = true;
+
+    function requestPreviewPointerLock() {
+      if (!sequenceActive) return;
+      if (document.pointerLockElement !== spaceCanvas && spaceCanvas.requestPointerLock) {
+        try {
+          const res = spaceCanvas.requestPointerLock();
+          if (res && typeof res.catch === "function") {
+            res.catch(() => {});
+          }
+        } catch (_) {}
+      }
+    }
+
+    window.addEventListener("keydown", (e) => { keys[e.code] = true; });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+    spaceCanvas.addEventListener("pointerdown", (e) => {
+      if (!sequenceActive) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      requestPreviewPointerLock();
+      if (!vrEnvironmentPrompted) {
+        vrEnvironmentPrompted = true;
+        requestOculus3DEnvironment(false);
+      }
+    });
+
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!sequenceActive) return;
+      if (document.pointerLockElement === spaceCanvas) {
+        vrRig.yaw += e.movementX * 0.0028;
+        vrRig.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, vrRig.pitch + e.movementY * 0.0024));
+        return;
+      }
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      vrRig.yaw += dx * 0.0045;
+      vrRig.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, vrRig.pitch + dy * 0.0042));
+    });
+
+    function updatePlayer(time) {
+      const speed = 5.4;
+      const fx = Math.sin(vrRig.yaw);
+      const fz = Math.cos(vrRig.yaw);
+      const rx = Math.cos(vrRig.yaw);
+      const rz = -Math.sin(vrRig.yaw);
+
+      let moving = false;
+      if (keys["KeyW"] || keys["ArrowUp"]) { vrRig.x += fx * speed; vrRig.z += fz * speed; moving = true; }
+      if (keys["KeyS"] || keys["ArrowDown"]) { vrRig.x -= fx * speed; vrRig.z -= fz * speed; moving = true; }
+      if (keys["KeyA"] || keys["ArrowLeft"]) { vrRig.x -= rx * speed; vrRig.z -= rz * speed; moving = true; }
+      if (keys["KeyD"] || keys["ArrowRight"]) { vrRig.x += rx * speed; vrRig.z += rz * speed; moving = true; }
+
+      vrRig.y = moving ? Math.sin(time * 0.014) * 1.1 : Math.sin(time * 0.0025) * 0.35;
+
+      if (moving) recordClearSpot();
+      pruneClearSpots();
+    }
+
+    function projectWorld(wx, wy, wz) {
+      const dx = wx - vrRig.x;
+      const dy = wy - (vrRig.y - vrRig.eyeHeight);
+      const dz = wz - vrRig.z;
+
+      const cosY = Math.cos(-vrRig.yaw);
+      const sinY = Math.sin(-vrRig.yaw);
+      const rx = dx * cosY + dz * sinY;
+      const rz = -dx * sinY + dz * cosY;
+
+      const cosP = Math.cos(vrRig.pitch);
+      const sinP = Math.sin(vrRig.pitch);
+      const ry = dy * cosP - rz * sinP;
+      const finalZ = dy * sinP + rz * cosP;
+
+      if (finalZ <= 8) return null;
+      const fov = Math.min(w, h) * vrRig.fovScale;
+      const scale = fov / finalZ;
+      return {
+        sx: w * 0.5 + rx * scale,
+        sy: h * 0.5 + ry * scale,
+        scale,
+        z: finalZ
+      };
+    }
+
+    function drawMicroGrain(ctx, x, y, r, isDiamond) {
+      const s = Math.max(1.2, r * 1.5);
+      if (isDiamond) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - s);
+        ctx.lineTo(x + s * 0.85, y);
+        ctx.lineTo(x, y + s);
+        ctx.lineTo(x - s * 0.85, y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+      }
+    }
+
+    function drawAnimusScene(time) {
+      const t = time * 0.0024;
+
+      // Pitch shifts the sky/horizon band dynamically so looking straight up shows zenith & looking down shows ground
+      const horizonY = h * (0.52 - Math.sin(vrRig.pitch) * 0.42);
+      const sky = sCtx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#02040a");
+      sky.addColorStop(Math.max(0.05, Math.min(0.85, horizonY / h - 0.08)), "#080c1e");
+      sky.addColorStop(Math.max(0.1, Math.min(0.92, horizonY / h + 0.04)), "#14193c");
+      sky.addColorStop(1, "#040610");
+      sCtx.fillStyle = sky;
+      sCtx.fillRect(0, 0, w, h);
+
+      // 1. Floor grid particles
+      const gridStep = 34;
+      const span = 476;
+      const startX = Math.floor((vrRig.x - span) / gridStep) * gridStep;
+      const endX = Math.floor((vrRig.x + span) / gridStep) * gridStep;
+      const startZ = Math.floor((vrRig.z - span) / gridStep) * gridStep;
+      const endZ = Math.floor((vrRig.z + span) / gridStep) * gridStep;
+
+      for (let gx = startX; gx <= endX; gx += gridStep) {
+        for (let gz = startZ; gz <= endZ; gz += gridStep) {
+          if (isFloorCleared(gx, gz)) continue;
+
+          const p = projectWorld(gx, 0, gz);
+          if (!p || p.z > 640) continue;
+
+          const fade = Math.max(0, 1 - p.z / 640);
+          const r = Math.max(0.65, 1.05 * p.scale);
+          sCtx.fillStyle = `rgba(216, 180, 254, ${(fade * 0.55).toFixed(3)})`;
+          drawMicroGrain(sCtx, p.sx, p.sy, r, false);
+        }
+      }
+
+      // 2. 3D traveling wave particles & crest filaments
+      const waveOriginX = Math.floor(vrRig.x / WAVE_SPACING) * WAVE_SPACING;
+      const waveOriginZ = Math.floor(vrRig.z / WAVE_SPACING) * WAVE_SPACING;
+      const halfR = Math.floor(WAVE_ROWS / 2);
+      const halfC = Math.floor(WAVE_COLS / 2);
+
+      const waveGrid = Array.from({ length: WAVE_ROWS + 1 }, () => new Array(WAVE_COLS + 1).fill(null));
+
+      for (let r = -halfR; r <= halfR; r++) {
+        for (let c = -halfC; c <= halfC; c++) {
+          const wx = waveOriginX + c * WAVE_SPACING;
+          const wz = waveOriginZ + r * WAVE_SPACING;
+
+          const swell1 = Math.sin(wx * 0.014 + wz * 0.01 - t * 2.5);
+          const swell2 = Math.cos(wx * 0.007 - wz * 0.016 - t * 1.7);
+          const combined = (swell1 * 0.65 + swell2 * 0.35) * 0.5 + 0.5;
+          const waveY = -combined * 20 - 2;
+          const driftX = wx + Math.cos(wx * 0.012 - t * 2.1) * 4.5;
+          const driftZ = wz + Math.sin(wz * 0.012 - t * 2.1) * 4.5;
+
+          const p = projectWorld(driftX, waveY, driftZ);
+          if (p && p.z <= 680) {
+            waveGrid[r + halfR][c + halfC] = { ...p, crest: combined };
+          }
+        }
+      }
+
+      sCtx.lineWidth = 0.9;
+      for (let rIdx = 0; rIdx <= WAVE_ROWS; rIdx++) {
+        for (let cIdx = 0; cIdx < WAVE_COLS; cIdx++) {
+          const a = waveGrid[rIdx][cIdx];
+          const b = waveGrid[rIdx][cIdx + 1];
+          if (!a || !b) continue;
+          const avgCrest = (a.crest + b.crest) * 0.5;
+          if (avgCrest < 0.45) continue;
+
+          const fade = Math.max(0, 1 - Math.max(a.z, b.z) / 680) * ((avgCrest - 0.45) / 0.55);
+          sCtx.strokeStyle = `rgba(192, 132, 252, ${(fade * 0.32).toFixed(3)})`;
+          sCtx.beginPath();
+          sCtx.moveTo(a.sx, a.sy);
+          sCtx.lineTo(b.sx, b.sy);
+          sCtx.stroke();
+        }
+      }
+
+      for (let rIdx = 0; rIdx <= WAVE_ROWS; rIdx++) {
+        for (let cIdx = 0; cIdx <= WAVE_COLS; cIdx++) {
+          const pt = waveGrid[rIdx][cIdx];
+          if (!pt) continue;
+
+          const distFade = Math.max(0, 1 - pt.z / 680);
+          const alpha = distFade * (0.28 + pt.crest * 0.68);
+          const radius = Math.max(0.75, (0.85 + pt.crest * 1.15) * pt.scale);
+
+          sCtx.fillStyle = pt.crest > 0.72
+            ? `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+            : `rgba(192, 132, 252, ${alpha.toFixed(3)})`;
+          drawMicroGrain(sCtx, pt.sx, pt.sy, radius, pt.crest > 0.65);
+        }
+      }
+
+      // 3. VR spatial depth reference beacons (tall vertical guides visible when looking up or across)
+      for (const beacon of vrRig.spatialBeacons) {
+        const baseP = projectWorld(beacon.x, 0, beacon.z);
+        const topP = projectWorld(beacon.x, -beacon.height * 2.2, beacon.z);
+        if (!baseP || !topP || baseP.z > 820) continue;
+
+        const fade = Math.max(0, 1 - baseP.z / 820) * 0.36;
+        sCtx.strokeStyle = `rgba(168, 85, 247, ${fade.toFixed(3)})`;
+        sCtx.lineWidth = 1;
+        sCtx.setLineDash([4, 6]);
+        sCtx.beginPath();
+        sCtx.moveTo(baseP.sx, baseP.sy);
+        sCtx.lineTo(topP.sx, topP.sy);
+        sCtx.stroke();
+        sCtx.setLineDash([]);
+
+        sCtx.fillStyle = `rgba(216, 180, 254, ${(fade * 1.35).toFixed(3)})`;
+        drawMicroGrain(sCtx, topP.sx, topP.sy, Math.max(1.2, 2.2 * topP.scale), true);
+      }
+
+      // 4. Air particles throughout full vertical 3D volume (up to zenith and down to floor)
+      for (let i = 0; i < airParticles.length; i++) {
+        const ap = airParticles[i];
+        ap.x += ap.vx + Math.sin(t * 0.9 + ap.twinkle) * 0.25;
+        ap.y += ap.vy;
+        ap.z += ap.vz;
+
+        if (ap.y < -450) ap.y = -4;
+        if (ap.x < -525) ap.x = 525;
+        if (ap.x > 525) ap.x = -525;
+        if (ap.z < -525) ap.z = 525;
+        if (ap.z > 525) ap.z = -525;
+
+        const p = projectWorld(ap.x + vrRig.x * 0.25, ap.y, ap.z + vrRig.z * 0.25);
+        if (!p || p.z > 860) continue;
+
+        const shimmer = 0.55 + 0.45 * Math.sin(time * 0.003 + ap.twinkle);
+        const fade = Math.max(0, 1 - p.z / 860) * shimmer;
+        const r = Math.max(0.65, ap.size * p.scale * 0.48);
+
+        sCtx.fillStyle = ap.tint === "violet"
+          ? `rgba(216, 180, 254, ${(fade * 0.82).toFixed(3)})`
+          : `rgba(248, 247, 255, ${(fade * 0.76).toFixed(3)})`;
+        drawMicroGrain(sCtx, p.sx, p.sy, r, ap.tint === "violet");
+      }
+
+      // 5. Wind currents sweeping through 3D space
+      sCtx.lineWidth = 1;
+      for (let i = 0; i < windStreaks.length; i++) {
+        const ws = windStreaks[i];
+        ws.x += ws.speed;
+        if (ws.x > 500) ws.x = -500;
+
+        const wy = ws.y + Math.sin(t * 2.2 + ws.waveOffset) * 7;
+        const pStart = projectWorld(ws.x - ws.length * 0.5 + vrRig.x * 0.25, wy, ws.z + vrRig.z * 0.25);
+        const pEnd = projectWorld(ws.x + ws.length * 0.5 + vrRig.x * 0.25, wy - 1.5, ws.z + vrRig.z * 0.25);
+        if (!pStart || !pEnd || pStart.z > 820) continue;
+
+        const distFade = Math.max(0, 1 - pStart.z / 820);
+        const grad = sCtx.createLinearGradient(pStart.sx, pStart.sy, pEnd.sx, pEnd.sy);
+        grad.addColorStop(0, "rgba(216, 180, 254, 0)");
+        grad.addColorStop(0.55, `rgba(216, 180, 254, ${(ws.alpha * distFade).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+        sCtx.strokeStyle = grad;
+        sCtx.beginPath();
+        sCtx.moveTo(pStart.sx, pStart.sy);
+        sCtx.lineTo(pEnd.sx, pEnd.sy);
+        sCtx.stroke();
+      }
+    }
+
+    const CELL_COLORS = [
+      "#ff3b6b", "#ff9e2c", "#ffe63b", "#2ee59d",
+      "#29b6f6", "#a855f7", "#ec4899", "#38bdf8"
+    ];
+
+    let rushCellsActive = false;
+    let rushCells = [];
+
+    function spawnRushCell() {
+      const angle = Math.random() * Math.PI * 2;
+      const spread = 50 + Math.random() * 260;
+      return {
+        x: Math.cos(angle) * spread,
+        y: Math.sin(angle) * spread,
+        z: 500 + Math.random() * 650,
+        vz: 28 + Math.random() * 22,
+        size: 20 + Math.random() * 24,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.14,
+        color: CELL_COLORS[Math.floor(Math.random() * CELL_COLORS.length)]
+      };
+    }
+
+    function startQuickCellsRush(onRushFinish) {
+      cCtx.clearRect(0, 0, w, h);
+      rushCells = Array.from({ length: 34 }, () => spawnRushCell());
+      rushCellsActive = true;
+
+      const startTime = performance.now();
+      const rushDuration = 950;
+
+      function tick(now) {
+        if (!rushCellsActive) return;
+        cCtx.clearRect(0, 0, w, h);
+
+        const elapsed = now - startTime;
+        const fadeOut = elapsed > rushDuration * 0.65
+          ? Math.max(0, 1 - (elapsed - rushDuration * 0.65) / (rushDuration * 0.35))
+          : 1;
+
+        for (let i = 0; i < rushCells.length; i++) {
+          const c = rushCells[i];
+          c.z -= c.vz;
+          c.rot += c.vRot;
+          if (c.z < 14) {
+            rushCells[i] = spawnRushCell();
+            continue;
+          }
+
+          const fov = 520;
+          const scale = fov / c.z;
+          const cx = w * 0.5 + c.x * scale;
+          const cy = h * 0.5 + c.y * scale;
+          const s = c.size * scale;
+          const shift = s * 0.4;
+
+          cCtx.save();
+          cCtx.translate(cx, cy);
+          cCtx.rotate(c.rot);
+
+          cCtx.fillStyle = c.color;
+          cCtx.globalAlpha = 0.55 * fadeOut;
+          cCtx.fillRect(-s * 0.5 + shift, -s * 0.5 - shift, s, s);
+
+          cCtx.globalAlpha = 0.92 * fadeOut;
+          cCtx.fillStyle = c.color;
+          cCtx.fillRect(-s * 0.5, -s * 0.5, s, s);
+          cCtx.lineWidth = Math.max(1, 1.4 * scale);
+          cCtx.strokeStyle = "rgba(18, 16, 36, 0.35)";
+          cCtx.strokeRect(-s * 0.5, -s * 0.5, s, s);
+
+          cCtx.restore();
+        }
+
+        if (elapsed < rushDuration) {
+          requestAnimationFrame(tick);
+        } else {
+          rushCellsActive = false;
+          cCtx.clearRect(0, 0, w, h);
+          if (onRushFinish) onRushFinish();
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // Black-and-white only screen corruption: starts slow after 1s of black glitching,
+    // then accelerates with crisp monochrome scan/block artifacts into full black,
+    // finishing with white text glitching in black
+    let pixelAnimId = null;
+
+    function startMonochromeScreenCorruption(onDone) {
+      if (pixelAnimId) cancelAnimationFrame(pixelAnimId);
+      pCtx.clearRect(0, 0, w, h);
+
+      const blockSize = 14;
+      const cols = Math.ceil(w / blockSize);
+      const rows = Math.ceil(h / blockSize);
+      const centerC = cols * 0.5;
+      const centerR = rows * 0.5;
+      const maxDist = Math.hypot(centerC, centerR) || 1;
+
+      const blocks = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const normDist = Math.hypot(c - centerC, r - centerR) / maxDist;
+          const waveRipple = Math.sin(normDist * 14) * 0.035;
+          const jitter = (Math.random() - 0.5) * 0.12;
+          blocks.push({
+            x: c * blockSize,
+            y: r * blockSize,
+            threshold: Math.max(0, Math.min(0.97, Math.pow(normDist, 1.25) + waveRipple + jitter)),
+            solid: false
+          });
+        }
+      }
+
+      const startTime = performance.now();
+      const duration = 2400;
+
+      function step(now) {
+        const linearT = Math.min(1, (now - startTime) / duration);
+        // Starts slow, then ramps up rapidly in the second half
+        const accelCurve = linearT < 0.45
+          ? linearT * 0.42
+          : 0.189 + Math.pow((linearT - 0.45) / 0.55, 2.6) * 0.811;
+
+        pCtx.clearRect(0, 0, w, h);
+
+        // Monochrome scan/tear streaks that intensify as corruption speeds up
+        const streakCount = Math.floor(2 + accelCurve * 16);
+        for (let s = 0; s < streakCount; s++) {
+          const sy = Math.random() * h;
+          const sh = 2 + Math.random() * (4 + accelCurve * 10);
+          const sx = Math.random() * w * 0.6;
+          const sw = 40 + Math.random() * w * 0.45;
+          pCtx.fillStyle = Math.random() < 0.78 ? "#040406" : "#ffffff";
+          pCtx.fillRect(sx, sy, sw, sh);
+        }
+
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          if (accelCurve >= b.threshold) {
+            b.solid = true;
+            pCtx.fillStyle = "#040406";
+            pCtx.fillRect(b.x, b.y, blockSize + 0.5, blockSize + 0.5);
+          } else if (accelCurve + 0.09 >= b.threshold && linearT < 0.95) {
+            const chance = 0.25 + accelCurve * 0.65;
+            if (Math.random() < chance) {
+              const shiftX = (Math.random() - 0.5) * (4 + accelCurve * 16);
+              pCtx.fillStyle = Math.random() < 0.82 ? "#040406" : "#ffffff";
+              pCtx.fillRect(b.x + shiftX, b.y, blockSize, blockSize * 0.7);
+            }
+          }
+        }
+
+        if (linearT < 1) {
+          pixelAnimId = requestAnimationFrame(step);
+        } else {
+          pCtx.fillStyle = "#040406";
+          pCtx.fillRect(0, 0, w, h);
+          readyGlitch.classList.remove("black-glitching");
+          readyGlitch.classList.add("white-glitch-black");
+          if (onDone) onDone();
+        }
+      }
+
+      pixelAnimId = requestAnimationFrame(step);
+    }
+
+    function mainRender(time) {
+      updatePlayer(time);
+      drawAnimusScene(time);
+      requestAnimationFrame(mainRender);
+    }
+    requestAnimationFrame(mainRender);
+
+    let runToken = 0;
+    let progressInterval = null;
+    const timeouts = [];
+
+    function schedule(fn, ms) {
+      const id = setTimeout(fn, ms);
+      timeouts.push(id);
+      return id;
+    }
+
+    function clearTimers() {
+      if (progressInterval) clearInterval(progressInterval);
+      if (pixelAnimId) {
+        cancelAnimationFrame(pixelAnimId);
+        pixelAnimId = null;
+      }
+      while (timeouts.length) clearTimeout(timeouts.pop());
+    }
+
+    function runStep(index, token, onDone) {
+      if (token !== runToken) return;
+      const item = STEPS[index];
+      stepCounter.textContent = `STEP 0${index + 1} / 0${STEPS.length} // MOVE: WASD / ARROWS · FULL UP/DOWN LOOK`;
+      stepCode.textContent = item.code;
+      stepName.textContent = item.name;
+      lockText.textContent = "LOADING";
+
+      let pct = 0;
+      stepPct.textContent = "0%";
+      barFill.style.width = "0%";
+      probeText.textContent = item.probes[0];
+
+      progressInterval = setInterval(() => {
+        if (token !== runToken) {
+          clearInterval(progressInterval);
+          return;
+        }
+        pct = Math.min(100, pct + 2.5);
+        const shown = Math.floor(pct);
+        stepPct.textContent = `${shown}%`;
+        barFill.style.width = `${shown}%`;
+
+        const pIdx = Math.min(
+          item.probes.length - 1,
+          Math.floor((shown / 100) * item.probes.length)
+        );
+        probeText.textContent = item.probes[pIdx];
+
+        if (pct >= 100) {
+          clearInterval(progressInterval);
+          lockText.textContent = "LOCKED";
+          schedule(() => {
+            if (token === runToken) onDone();
+          }, 240);
+        }
+      }, 32);
+    }
+
+    function runEndSequence(token) {
+      if (token !== runToken) return;
+      sequenceActive = false;
+      vrEntryBtn.classList.add("hidden");
+      if (document.pointerLockElement && document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+      }
+
+      // 1. "Sequence Complete"
+      hudLayer.classList.add("fading");
+      completeBanner.classList.add("show");
+
+      // 2. Drop the white circle + square in from the top of the screen
+      schedule(() => {
+        if (token !== runToken) return;
+        completeBanner.classList.remove("show");
+        sigilStage.classList.add("active");
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            sigilGroup.classList.add("dropped");
+          });
+        });
+      }, 1150);
+
+      // 3. Expand the white square until it fills the entire screen
+      schedule(() => {
+        if (token !== runToken) return;
+        sigilGroup.classList.add("square-filling");
+      }, 1950);
+
+      // 4. Only once the white square takes up the full screen, lock pure white & rush cells
+      schedule(() => {
+        if (token !== runToken) return;
+        whiteScreen.classList.add("locked-white");
+        startQuickCellsRush(() => {
+          if (token !== runToken) return;
+
+          // 5. 3s after cells rush past, "Ready..." appears calm first
+          schedule(() => {
+            if (token !== runToken) return;
+            readyLayer.classList.add("show");
+
+            // 6. After a brief pause, black text glitches with inverted-style slices for 1 full second
+            schedule(() => {
+              if (token !== runToken) return;
+              readyGlitch.classList.add("black-glitching");
+
+              // 7. Only after 1 full second of black glitching does screen slowly corrupt to black and accelerate
+              schedule(() => {
+                if (token !== runToken) return;
+                startMonochromeScreenCorruption(() => {
+                  if (token !== runToken) return;
+                  whiteReplayWrap.classList.add("visible");
+                });
+              }, 1000);
+            }, 900);
+          }, 3000);
+        });
+      }, 2700);
+    }
+
+    function startSequence() {
+      const token = ++runToken;
+      clearTimers();
+      sequenceActive = true;
+
+      rushCellsActive = false;
+      cCtx.clearRect(0, 0, w, h);
+      pCtx.clearRect(0, 0, w, h);
+      readyGlitch.classList.remove("black-glitching", "white-glitch-black");
+      readyLayer.classList.remove("show");
+      whiteReplayWrap.classList.remove("visible");
+      sigilStage.classList.remove("active");
+      sigilGroup.classList.remove("dropped", "square-filling");
+      whiteScreen.classList.remove("locked-white");
+      completeBanner.classList.remove("show");
+      vrEntryBtn.classList.remove("hidden");
+      hudLayer.classList.remove("fading");
+
+      let idx = 0;
+      function next() {
+        if (token !== runToken) return;
+        if (idx >= STEPS.length) {
+          runEndSequence(token);
+          return;
+        }
+        const current = idx;
+        idx += 1;
+        runStep(current, token, next);
+      }
+      next();
+    }
+
+    replayBtn.addEventListener("click", startSequence);
+    startSequence();
+  </script>
+</body>
+</html>
