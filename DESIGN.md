@@ -1,151 +1,74 @@
-# Neural Lock Immersion System — Hardware Design, Mechanical Layout & Power Engineering (`DESIGN.md`)
+Markdown# Neural Lock Immersion System — Complete Hardware, Signal, Cooling & Software Specification (`DESIGN.md`)
 
 **Author:** Ren (Julian Riley Hunter)  
-**Document Type:** Detailed Hardware Design, Mechanical Layout & Power Architecture Specification  
-**Version:** 1.0.0  
+**Document Type:** Master Hardware Design, Tier 1 Chip/Cooling Stack, Signal Pipeline & Software Architecture Specification  
+**Version:** 1.2.0  
 **Project Inception Timestamp:** December 1, 2026, 7:29 PM EST  
-**Status:** Active Hardware & Mechanical Engineering Blueprint (Suit-Free Architecture)
+**Target Simulation Host:** Unreal Engine 5.8 (C++ / Low-Latency Hardware Bridge)  
+**Status:** Master Technical Blueprint (Suit-Free Architecture)
 
 ---
 
 ## 1. Design Philosophy & System Overview
 
-The **Neural Lock Immersion System** is a non-invasive, closed-loop neural and sensory interface engineered around a **two-part wearable hardware assembly**:
-1. **Subsystem A — Neural & Visual Headset:** A counterbalanced cranial crown housing a sectioned **Optically Pumped Magnetometer (OPM-MEG)** sensor lattice, active magnetic field-nulling coils, a low-persistence **Light Field Optical (LFI) visor**, gaze tracking, and magnetically decoupled **3D spatial & bone-conduction audio**.
-2. **Subsystem B — Articulated Cervical Interface ("The Neck Piece"):** A multi-axis articulated collar suspended from the rear occipital hub, housing sectioned neuromodulation and gating hardware (**Motor/Vocal Lock**, **Vestibular Sync**, and **Thalamic `tFUS` Gating**) alongside an active skin-contact **Cooling Mantle**.
+The **Neural Lock Immersion System** is a closed-loop, non-invasive neural and sensory interface engineered around a **two-part wearable hardware assembly** paired with a **low-voltage desk base station** and **real-time simulation engine**:
 
-### Key Architectural Decisions Reflected in This Layout
-* **External Haptic Suit Deprecated:** All physical suit actuators (micro-fluidic bladders and Peltier pads) are excluded. Because descending physical motor execution is gated at the cervical level and real-world sensory inflow is attenuated at the thalamus, external suit haptics are counter-intuitive and redundant. Tactile contact, texture, object weight, grip resistance, thermal shifts, and impact transients are rendered directly via **Primary Somatosensory Cortex (S1)** neuromodulation paired with **vestibular**, **optical**, and **bone-conduction audio** cues.
-* **Functional Chip Sectioning by Signal Role:** Hardware modules are partitioned strictly by what biological signals they **read** (Cranial Lattice Sections `A1–A4`) or **intercept/modulate** (Cervical Collar Sections `B1–B3`), preventing cross-talk and simplifying per-channel calibration.
-* **Standard Household Power Compatibility:** Designed to run safely from a standard **120V AC (15A) North American household wall outlet** via an isolated, medical/instrumentation-grade external AC-to-DC base station and deterministic low-voltage tethered umbilical, keeping heavy power conversion, thermal exhaust, and fault-cutoff relays off the user's head and neck.
+1. **Subsystem A — Neural & Visual Headset:** A counterbalanced cranial crown housing a sectioned **Optically Pumped Magnetometer (OPM-MEG)** sensor lattice, active local magnetic field-nulling coils, a low-persistence **Light Field Optical (LFI) visor**, gaze tracking, and magnetically decoupled **3D spatial & bone-conduction audio**.
+2. **Subsystem B — Articulated Cervical Interface ("The Neck Piece"):** A multi-axis articulated collar suspended from the rear occipital hub via a dual-pivot linkage (`necktohead.jfif`), housing sectioned neuromodulation and gating hardware (**Motor/Vocal Lock**, **Vestibular Sync**, and **Thalamic `tFUS` Gating**) alongside an active skin-contact **Cooling Mantle**.
+
+### Core Design Principles
+* **No External Haptic Suit:** External physical suit actuators (micro-fluidic bladders and Peltier pads) are excluded. Because descending physical limb execution is intercepted/gated and real-world peripheral sensory inflow is attenuated at the thalamus, external suit haptics are redundant. Tactile contact, surface texture, weight, resistance, thermal shifts, and impact transients are rendered natively through **Primary Somatosensory Cortex (S1)** neuromodulation synchronized with **vestibular**, **Light Field optical**, and **bone-conduction audio** feedback.
+* **Functional Chip Sectioning by Signal Role:** Hardware modules are partitioned strictly by what biological signals they **read** (Cranial Lattice Sections `A1–A4`) or **intercept/modulate** (Cervical Collar Sections `B1–B3`), isolating sensitive readouts from active drivers.
+* **Digitize at the Source:** Raw analog sensor signals are conditioned and converted to digital right on the pod (Tier 1) rather than running fragile analog lines across the head or into long cables.
+* **Safe Household Power & Zero-Power Default:** Runs from a standard **120V AC (15A)** household wall outlet through an isolated base station and a low-voltage tethered umbilical (`24V / 12V DC`), with hardware-biased normally-open/zero-power defaults and a `1–5 ms` hardware watchdog.
+
+### Repository Visual & CAD Reference Assets
+* **Tier 1 Multi-Angle Layout (`Screenshot 2026-12-03 212635.png`):** `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/Screenshot%202026-12-03%20212635.png`
+* **Somatosensory Cortex Reference (`VC.jpg`):** `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/VC.jpg`
+* **Neck-to-Head Joint Reference (`necktohead.jfif`):** `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/necktohead.jfif`
 
 ---
 
-## 2. Physical & Mechanical System Layout
+## 2. Three-Tier Board Architecture & Signal-to-3D Pipeline
 
-### 2.1 Overall Structural Topology & Weight Distribution
-To avoid forward neck torque from the Light Field optical visor, the wearable assembly uses a **three-point counterbalanced geometry**:
-* **Anterior Zone (Front Visor):** Houses the Light Field optical engine, waveguide stack, aperture array, gaze-tracking cameras/emitters, and light-sealed facial interface cushion.
-* **Superior/Parietal Crown (Cranial Lattice Shell):** A rigid-yet-breathable composite exoskeleton supporting the `>500`-channel OPM pod grid, ventilated airflow channels, and segmented flex-PCB routing.
-* **Posterior Occipital Hub & Articulated Linkage:** Concentrates the master clock/packetizer hub, optical/acoustic driver electronics, and rear counterweight mass behind the occiput, suspending the **Cervical Interface Collar** via a dual-pivot articulated arm.
+To keep weak magnetic signals from being drowned out by thermal drift, cable motion, or high-current switching, the electronics are split across **three board tiers**:
 
+### Tier 1: Sensor Pod & Analog Front-End (AFE) Boards (Scalp-Level)
+* Sits directly behind each OPM vapor cell on the scalp-facing side of the headset.
+* Houses the optical readout photodiode + transimpedance amplifier (TIA), lock-in demodulator, local field-nulling coil driver, per-tile thermistors, and a 24-bit synchronous ADC.
+* Outputs clean digital packets over segmented flex-PCB interconnects rather than unamplified analog signals.
+
+### Tier 2: Crown Hub & DSP Aggregation Board (Top / Occipital Crown)
+* Collects digital streams from `A1` (Motor/Speech), `A2` (Somatosensory), and `A3` (Spatial/Visual) pods via star-routed connections.
+* Distributes a unified low-jitter master sample clock from `A4` so all channels sample in lockstep.
+* Runs real-time artifact rejection (`< 2.0 ms`) to filter ocular blinks (`EOG`), heartbeats (`ECG`), and jaw/facial/neck muscle activity (`EMG`), then timestamps and bridges packets to the translation/compute stage.
+
+### Tier 3: Neural-to-3D Translation & World Engine Board (Base Station / Compute Hub)
+* **Intent Decoder NPU / SoC:** Translates `A1` (`M1`/Motor and Speech) patterns into virtual avatar kinematics, hand/grip actions, and digital voice/lip-sync while dispatching gating triggers to `B1`.
+* **Spatial & Gaze Fusion Coprocessor:** Combines `A3` (`PPC`/`PIVC`) spatial orientation with visor gaze tracking and IMU telemetry so the 3D camera and Light Field depth cues stay aligned with head and eye motion.
+* **Sensory & Haptic State Engine:** Converts 3D world collisions, object weight, surface textures, and environmental acoustics into outbound packets for `A2` (`S1` cortical haptics), `B2` (Vestibular sync), `B3` (`tFUS` sensory gating), and the visor/audio outputs.
+
+### End-to-End Signal Flow
 ```text
-                  [ Cranial OPM Lattice Shell ]
-             (A1: M1/Speech | A2: S1 | A3: PPC/V1-V2)
-                        /                     [ LFI Optical Visor ]                 [ Occipital Sync & Power Hub ]
-    (Waveguides + Gaze)                           |
-           |                              (Dual-Pivot Articulated Arm)
-    [ Temporal Audio ]                            |
-    (Acoustic Guides +                    [ Cervical Interface Collar ]
-     Bone-Conduction)                     (B1: Motor/Vocal Lock | B2: Vestibular
-                                           B3: tFUS Array + Cooling Mantle)
-                                                  |
-                                      [ Low-Voltage Tethered Umbilical ]
-                                                  |
-                                      [ Desk Base Station -> 120V Wall Outlet ]
-```
-
-### 2.2 Subsystem A — Cranial OPM Lattice & Pod Mechanical Stack
-
-#### A. Hair-Tolerant Sensor Pod Stack (Scalp-to-Shell Cross-Section)
-Magnetic fields pass through hair without attenuation, but uneven standoff distance or pod rocking during head movement creates magnetic motion artifacts. Every OPM pod uses a repeatable five-layer mechanical stack:
-1. **Scalp-Contact Compliant Tip (Layer 1):** Smooth, low-friction biocompatible elastomer tip with rounded parting geometry that slides gently through straight or layered hair without snagging or pinching.
-2. **Micro-Spring Suspension Guide (Layer 2):** Non-magnetic beryllium-copper or polymer micro-spring barrel providing ~4–6 mm of compliant travel so every pod seats evenly against the scalp contour regardless of hair thickness.
-3. **Thermal Isolation Barrier & Air Gap (Layer 3):** Aerogel/polyimide thermal break + passive radial vent channels preventing internal alkali vapor-cell heaters from warming the scalp.
-4. **OPM Physics Package & Local Nulling Coil (Layer 4):** Miniaturized alkali vapor cell (e.g., rubidium), VCSEL pump/probe laser, photodiode detector, and tri-axial micro-nulling coil wrapped around the pod housing.
-5. **Segmented Flex-PCB Interposer (Layer 5):** Multi-layer polyimide flex circuit carrying differential clock, power, and multiplexed serial data to the occipital hub while minimizing current loop area.
-
-#### B. Sectioned Cranial Chip Layout (`Sections A1–A4`)
-Rather than a single undifferentiated sensor mesh, the crown PCB is divided into four electrically and logically isolated zones:
-
-| Section ID | Anatomical Coverage | Signals Read / Handled | Hardware & Chip Stack |
-| :--- | :--- | :--- | :--- |
-| **Section A1** | Precentral Gyrus (`M1`), Supplementary Motor Area (`SMA`) & Ventral Speech Motor Zones | Voluntary limb motor planning/execution bursts (`Mu 8–12 Hz`, `Beta 13–30 Hz` ERD, `Gamma 30–100+ Hz`) and speech/articulation motor intent prior to muscle or vocal-fold activation. | High-priority low-latency OPM pod bank + dedicated TIA/lock-in ADC front-end + fast intent-trigger line directly linked to Collar Section `B1`. |
-| **Section A2** | Postcentral Gyrus (`S1`, Areas 3b, 1, 2) | Somatotopic tactile, pressure, proprioceptive, and thermal cortical state + direct S1 neuromodulation feedback verification. | Isolated OPM readout pods paired with temporally patterned S1 stimulation drivers (strictly amplitude/pulse-width clamped). |
-| **Section A3** | Posterior Parietal Cortex (`PPC`), Parieto-Insular Vestibular Cortex (`PIVC`) & Occipital (`V1/V2`) | Spatial orientation framing (`Alpha 8–12 Hz`, `Theta 4–8 Hz`), motion context, and passive visual/auditory attention engagement (`Occipital Alpha` suppression). | Orientation/attention OPM readout pods synchronized with Light Field VOR stabilization and 3D spatial audio head-tracking. |
-| **Section A4** | Distributed Reference & Crown Perimeter | Ambient geomagnetic drift, neighbor pod cross-talk, ocular blink (`EOG`), cardiac (`ECG`), and facial/jaw/neck (`EMG`) artifacts. | Reference magnetometers, master PLL clock generator, tri-axial active field-nulling coil drivers, and real-time adaptive artifact canceller (`< 2.0 ms`). |
-
-### 2.3 LFI Optical Visor & Magnetically Decoupled Audio Layout
-
-#### A. Light Field Optical (LFI) Visor Stack
-* **Optical Path Order (Back-to-Eye):** High-refresh micro-display panel -> Micro-lens / Light Field aperture array -> Multi-plane waveguide stack -> Eye-relief spacer + dual infrared gaze-tracking cameras.
-* **Functional Role:** Projects directional light rays so the eye focuses naturally across near and far virtual depths (eliminating vergence-accommodation conflict), while real-time gaze + `Section A3` telemetry drives **vestibulo-ocular reflex (VOR) compensation** during frame scanout (`7.5 – 10.0 ms`).
-* **EMI / Magnetic Shielding:** Display drivers and gaze LEDs sit forward of a mu-metal / conductive shielding bulkhead so switching currents do not leak into the `A1–A3` OPM lattice.
-
-#### B. Magnetically Decoupled 3D Spatial & Sub-Bass Audio Layout
-Standard dynamic speakers use strong permanent magnets that saturate or distort nearby OPM sensors. Neural Lock splits audio across two magnetically clean paths:
-* **Directional Spatial Path (Mid/High Frequencies & HRTF Cues):** Piezoelectric or electrostatic transducers mounted in the shielded occipital/temporal housing pipe sound forward through contoured **open-ear acoustic waveguides** aimed at the pinna—preserving natural outer-ear cues without heavy ear cups or stray magnetic fields.
-* **Physical Sub-Bass Path (Low-Frequency Weight & Impact):** Magnetically shielded **bone-conduction transducers** seated against the mastoid/temporal bone deliver low-frequency acoustic vibration (explosions, footsteps, heavy machinery, close impacts) synchronized with S1 cortical haptics.
-
-### 2.4 Subsystem B — Articulated Linkage & Cervical Interface Collar
-
-#### A. Dual-Pivot Articulated Neck Arm
-* **Kinematics:** Connects the occipital hub to the collar via upper and lower rotary/ball-joint pivots with controlled friction damping, allowing full head **yaw (left/right)**, **pitch (up/down)**, and **roll (tilt)** without pulling the cranial pods off scalp alignment.
-* **Internal Service Loop:** Carries shielded differential data lines, isolated low-voltage power rails, and coolant/thermal sense lines inside a flexible service loop with strain-relief boots at every pivot.
-
-#### B. Sectioned Cervical Collar Layout (`Sections B1–B3`)
-The collar wraps comfortably around the upper cervical and sub-occipital region and is divided into three isolated driver sections:
-* **Section B1 — Motor & Vocal Interception Array ("The Motor Lock"):**
-  * **Layout:** Positioned along the upper cervical/brainstem-entry corridor.
-  * **Function:** Receives verified intent triggers from Cranial `Section A1` and emits localized, hardware-clamped counter-signals to suppress descending limb motor commands and active vocal-fold/orofacial phonation drive—allowing full digital movement and virtual voice while keeping the physical body stationary and silent (leaving resting breathing untouched).
-* **Section B2 — Vestibular Synchronization Array:**
-  * **Layout:** Seated behind the mastoid/vestibular nerve region on both sides of the upper collar/arm interface.
-  * **Function:** Delivers phase-locked vestibular stimulation aligned with virtual camera turns and acceleration so balance cues match visual motion and prevent cybersickness.
-* **Section B3 — Selective Thalamic & Sensory Gating Array (`tFUS`):**
-  * **Layout:** Multi-element phased **Transcranial Focused Ultrasound (`tFUS`)** transducer array (~2 mm focal spot) coupled via replaceable acoustic elastomer pads and surrounded by a skin-contact **Cooling Mantle** with redundant thermistors.
-  * **Function:** Modulates targeted thalamic sensory relay nuclei (`VPL/VPM` somatic, `MGN` auditory, `LGN` visual) to dampen real-world chair pressure and background room noise while allowing emergency alerts/aborts through.
-
+[Brain Magnetic Field]
+       │
+       ▼  (Tier 1: Sensor Pod PCB — Scalp-Closest)
+[OPM Cell] ──► [TIA & Lock-In Demod] ──► [24-Bit Synchronous ADC]
+                                               │ (Segmented Flex-PCB, Star-Routed)
+                                               ▼  (Tier 2: Crown Hub & DSP)
+                        [Master Clock Sync] ──► [Artifact DSP: Strips EOG / ECG / EMG]
+                                               │ (Shielded High-Speed Link)
+                                               ▼  (Tier 3: Translation & World Engine)
+                        [Intent NPU & Spatial Fusion] ──► [Unreal 3D World Engine]
+                                               │
+                                               ├──► Outbound Visual & Spatial Audio to Visor/Rig
+                                               └──► Outbound S1 Haptics, Vestibular & Gating to Collar
+3. Tier 1 Scalp-Level 4-Tile Grid, 5-Layer Stack & Cooling System3.1 Four-Tile Modular Grid & Corner Standoffs (Screenshot 2026-12-03 212635.png)Rather than a single undivided board level, Tier 1 uses a four-tile modular layout separated by a central cross-shaped cooling channel:Four Corner Standoffs / Vias per Tile (Star Topology): Each tile routes independently to the upper tier (no daisy-chaining between neighboring tiles):Corner 1: Clean Analog Power (VCC/GND)Corner 2: Digital Data Out (SPI/I2S)Corner 3: Master Clock Sync InCorner 4: Field-Nulling ControlKeep-Out Rule Across the Cooling Cross: No high-speed digital data traces cross the blue cooling cross channel, preventing fluid/air micro-motion or switching noise from coupling into ADC channels.3.2 Five-Layer Vertical Stack (Bottom / Scalp to Top)Layer 0 — Scalp Thermal Barrier & Micro-Spring Hair-Parting Standoff Ring: Silicone/aerogel thermal barrier + non-magnetic micro-spring standoff ring (~4–6 mm compliant travel) that parts straight or layered hair and holds consistent scalp spacing without snagging or rocking.Layer 1 — OPM Sensing Core: Alkali vapor cell (e.g., rubidium), micro-heater trace, VCSEL laser diode, and photodiode positioned close to the skull for strong magnetic field coupling.Layer 2 — Perimeter Tri-Axial Field-Nulling Coils: Micro-coils around the tile perimeter that cancel ambient/Earth magnetic fields and reduce cross-talk between adjacent tiles.Layer 3 — Analog Front-End (AFE) & Digitizer: Low-noise TIA, lock-in demodulator, and 24-bit synchronous ADC that digitize signals right on the pod.Layer 4 — Top Interconnect & Graphite Heat-Spreader Tab: Board-to-board interconnect up to Tier 2 plus a non-ferromagnetic pyrolytic graphite or thin copper spreader tab extending into the central cooling cross.3.3 Cooling System Design (Thermal Isolation + Non-Magnetic Exhaust)Blocking Heat Toward the Scalp: Layer 0 thermal barrier insulation and air-gap geometry keep vapor-cell operating heat away from the skin.Sideways Heat Spreading: Layer 4 non-ferromagnetic graphite spreader tabs pull heat laterally from each tile into the central cross channel.Outward Heat Extraction: Low-flow non-ferromagnetic liquid micro-tubing (or passive thermal bus routing) inside the central cross carries heat up and away from the head toward the cooling loop without magnetic pumps or ferromagnetic parts near the OPM cells.Per-Tile Thermal Monitoring: Thermistors on the scalp-facing barrier and vapor-cell core feed temperature telemetry back so heater drive and cooling flow stay regulated and safe.4. Cranial Lattice Sections (A1–A4), Visor & Audio Engineering4.1 Sectioned Cranial OPM Lattice (>500 Channel Target)Section IDCortical / Functional TargetSignals Read / HandledPrimary Role in SystemSection A1Precentral Gyrus (M1), SMA & Speech Motor ZonesVoluntary limb movement planning/execution (Mu 8–12 Hz, Beta 13–30 Hz ERD, Gamma 30–100+ Hz) and speech/articulation motor intent.Streams kinematic and voice-intent vectors to Unreal Engine and dispatches gating triggers to Collar Section B1.Section A2Postcentral Gyrus (S1, Areas 3b, 1, 2; VC.jpg)Baseline and evoked tactile, pressure, proprioceptive, and thermal cortical state.Supports direct S1 cortical haptic synthesis (weight, texture, contact, impact, thermal cues) without an external suit.Section A3PPC, PIVC & Visual/Auditory Cortices (V1/V2)Spatial orientation framing (Alpha 8–12 Hz, Theta 4–8 Hz), motion context, and visual/auditory attention state.Keeps Light Field rendering, VOR compensation, spatial audio orientation, and vestibular cues phase-locked.Section A4Reference, Clocking & Field-Nulling ClusterAmbient magnetic drift, neighbor cross-talk, and EOG (blink), ECG (heart), and EMG (jaw/face/neck) artifacts.Distributes master clock sync, drives local nulling coils, and removes biological/magnetic artifacts in < 2.0 ms.4.2 Light Field Optical (LFI) Visor & Comfort EngineeringOptical Stack (Back-to-Eye): High-refresh low-persistence micro-display -> Micro-lens / Light Field aperture array -> Multi-plane waveguide stack -> Eye-relief spacer + dual IR gaze-tracking cameras.Natural Depth & VOR Stabilization: Projects directional light rays so eyes can focus across near and far virtual depths (reducing vergence-accommodation conflict), while real-time gaze + A3 orientation telemetry drives vestibulo-ocular reflex (VOR) compensation during frame scanout (7.5 – 10.0 ms).EMI / Magnetic Shielding: Display and gaze electronics sit behind a conductive/mu-metal shield bulkhead so switching currents do not pollute the OPM sensors.Light-Seal, Airflow & Eye Comfort Notes: A light-blocking visor shroud keeps outside room light out; any micro-ventilation must use light-baffled, dust-filtered paths with gentle, non-drying flow and anti-fog/warmed optics so moisture condenses on lenses rather than fogging sightlines, paired with regular blink/break habits.4.3 Magnetically Decoupled 3D Spatial & Sub-Bass AudioWorld-Anchored 3D HRTF & Occlusion: Sound sources map to 3D world coordinates with dynamic ITD, ILD, HRTF filtering, room reflections/reverb, distance roll-off, and wall/cover occlusion inside the < 10.0 ms loop.No Permanent Magnets Near OPMs: Uses piezoelectric/electrostatic drivers with acoustic waveguides for directional mid/high frequencies and magnetically shielded bone-conduction transducers for sub-bass weight/impacts so magnetic sensors stay clean.Digital Voice & Self-Monitoring: Cortical speech intent (A1) drives virtual voice/lip-sync while B1 gates physical vocalization, routing natural voice sidetone into the audio mix.5. Articulated Linkage (necktohead.jfif), Cervical Collar (B1–B3) & Latency Budget5.1 Dual-Pivot Articulated Linkage (necktohead.jfif) & Cervical Collar SectionsArticulated Neck Joint (necktohead.jfif): Links the rear occipital hub to the collar with upper/lower rotary/ball pivots, friction damping, and strain-relieved service loops for yaw, pitch, and roll without pulling cranial pods off alignment.Section B1 — Motor & Vocal Interception Array ("The Motor Lock"): Uses hardware-clamped counter-signals at the upper cervical/brainstem-entry corridor upon verified A1 triggers to suppress physical limb movement and real-world speech while preserving resting respiratory rhythm.Section B2 — Vestibular Synchronization Array: Delivers phase-locked balance/motion cues aligned with virtual camera turns and acceleration to reduce cybersickness.Section B3 — Selective Thalamic & Sensory Gating Array (tFUS): Uses a millimeter-focal (~2 mm) phased Transcranial Focused Ultrasound (tFUS) array and skin-contact Cooling Mantle with redundant thermistors to attenuate background real-world stimuli (VPL/VPM somatic, MGN auditory, LGN visual) while keeping emergency alerts/aborts active.5.2 Sub-10.0 ms Closed-Loop Timing BudgetStageWindowDurationActive ModulesKey Operations1. Acquisition & Denoising0.0 – 2.0 ms2.0 msA1–A4Synchronous OPM readout, local nulling, beamforming, and EOG/ECG/EMG artifact removal.2. Intent & State Decoding2.0 – 4.0 ms2.0 msA1–A3 -> B1, B3Mu/Beta/Alpha/Gamma decoding, motor/speech vector extraction, confidence scoring, and B1/B3 dispatch.3. Unreal Physics, Audio & Haptics4.0 – 7.5 ms3.5 msC++ BridgeBinary FNeuralFrame ingestion, avatar kinematics/speech, physics/collisions, 3D audio, and FHapticFeedbackPacket generation.4. Render & Stimulation Out7.5 – 10.0 ms2.5 msVisor, Audio, S1, B2Light Field scanout with VOR compensation, 3D/bone-conduction audio, S1 cortical haptics, and B2 vestibular sync.6. Power Budget, Safety Interlocks & Unreal Engine C++ Bridge6.1 Household Power & Consumption (120V AC / 15A Circuit)Base Station + Umbilical: External isolated AC-to-DC base station feeds a 24V / 12V DC low-voltage umbilical to the wearable, keeping heavy power conversion, fault cutoff relays, and main heat rejection off the head/neck.Estimated Power Draw: Roughly ~55 W idle/warm-standby, ~125 W typical active immersion (~1.04 A on 120V), and ~180 W peak transient (~1.50 A)—well under 10% of a 1,800 W (15A) household circuit (~$0.04 per 2-hour session or ~$1.13/month for 2 hours/day at $0.15/kWh, excluding gaming PC draw).6.2 Pre-Start Checks (POST) & Fail-Safes4-Stage POST: (1) Power, cooling, thermistor, and watchdog integrity; (2) OPM lock, hair-offset/nulling calibration, and < 10.0 ms link check; (3) Resting vitals/readiness check; (4) Zero-state check (0% duty cycle on gating/stimulation before arming).Hardware Safety Interlocks: 1–5 ms hardware watchdog heartbeat cutoff, normally-open/zero-power safe default (power loss or cable disconnect immediately drops gating/stimulation), hard analog amplitude and thermal clamps (> 38.5°C skin-contact limit), mechanical quick-release latches, and 100–250 ms smooth ramp-down on non-critical alerts.6.3 Unreal Engine C++ Integration & Build SequenceC++ Bridge (UGameInstanceSubsystem): Consumes binary FNeuralFrame packets (timestamps, A1–A3 confidence, motor/speech vectors, gaze, health) via lock-free shared memory or low-latency UDP, and emits FHapticFeedbackPacket structs (surface/force/texture/thermal cues, 3D audio/sub-bass triggers, and B2 vestibular vectors) with graceful gaze/head-tracking fallback if neural confidence drops.Build Order: (1) Base station power, watchdog (1–5 ms), panic switch & dummy-load verification; (2) Single 5-layer OPM pod + thermal/nulling test; (3) Tier 1 4-tile cooling grid & A1–A4 crown strip; (4) LFI visor & magnetically decoupled audio; (5) necktohead.jfif linkage & B1–B3 collar under full POST and fail-safe testing.
 ---
 
-## 3. Household Power Engineering & Electrical Budget
+### Quick Catch-Up on Earlier Parts of the Chat
+Earlier in this session, we also covered two non-headset/design items if you ever want to revisit them:
+* **Stepping Stone 1 Bench Setup:** Isolated low-voltage DC rail + dummy resistor/LED load + normally-open MOSFET/relay + physical panic switch + `1–5 ms` watchdog heartbeat timeout test.
+* **Discord Pitch for Unreal VR World-Building:** Inviting environment builders and VR playtesters to help build and test a realistic 3D world in Unreal Engine for **Neural Lock** without touching hardware engineering.
 
-### 3.1 Power Architecture: External Base Station vs. Wearable Headset/Collar
-Rather than putting bulky AC-DC power supplies, high-wattage voltage regulators, or heavy batteries on your head—which would add weight, heat, and magnetic interference—Neural Lock splits power into two stages:
-1. **Desk Base Station (Plugs into Standard 120V AC Household Outlet):**
-   * Houses a medical-grade isolated AC-DC power supply (e.g., IEC 60601-1 class isolation), primary DSP/host bridge interface, liquid/air heat exchanger (if active collar cooling is enabled), and the **hardware watchdog power-cutoff relay**.
-2. **Low-Voltage Tethered Umbilical (`24V / 12V DC` Bus to Wearable):**
-   * Delivers clean, filtered DC power up to the occipital hub and collar, where ultra-low-noise linear/filtered point-of-load regulators step voltage down for the OPM physics packages, LFI optics, and cervical drivers.
-   * **Normally-Open Safety Guarantee:** When unpowered or disconnected at the breakaway umbilical, all gating (`B1`, `B3`) and stimulation circuits default to **open/zero output**, immediately restoring full real-world mobility, speech, and sensation.
-
-### 3.2 Subsystem-by-Subsystem Power Consumption Breakdown
-
-| Subsystem / Module | Operating Mode & Engineering Notes | Idle / Standby (POST Ready) | Typical Active Immersion | Peak Transient Load |
-| :--- | :--- | :--- | :--- | :--- |
-| **Cranial OPM Lattice (`>500` Pods, `A1–A4`)** | Micro-fabricated alkali vapor-cell heaters (thermally isolated), VCSEL lasers, TIAs, lock-in ADCs, and local tri-axial nulling coils (~60–90 mW per pod active). | `28 W` (thermal warm-up hold) | `42 W` | `55 W` |
-| **LFI Optical Visor & Gaze Tracking** | Dual low-persistence micro-displays, waveguide illumination, and IR eye-tracking cameras/emitters. | `6 W` | `14 W` | `18 W` |
-| **3D Spatial & Bone-Conduction Audio** | Piezoelectric/electrostatic waveguide drivers + shielded mastoid bone-conduction sub-bass transducers. | `1 W` | `4 W` | `8 W` |
-| **Cervical Collar (`B1` Lock, `B2` Vestibular, `B3` `tFUS`)** | Phased `tFUS` array (pulsed low duty cycle), vestibular drivers, and cervical motor/vocal gating coils. | `2 W` | `18 W` | `32 W` |
-| **Cooling Mantle & Micro-Blower / Peltier Loop** | Active thermal extraction keeping scalp and cervical elastomer pads at comfortable skin temperature. | `5 W` | `22 W` | `35 W` |
-| **Occipital Sync Hub & Base Station DSP / Watchdog** | High-speed FPGA/DSP packetizer, master clock PLL, safety watchdog MCU, and PSU conversion overhead (~88% PSU efficiency). | `13 W` | `25 W` | `32 W` |
-| **TOTAL SYSTEM WALL DRAW (120V AC)** | **Complete Neural Lock Hardware Stack (Excluding Gaming PC/Console)** | **`~55 W`** | **`~125 W`** | **`~180 W`** |
-
-> **Note on Total Room Power:** If you run the simulation host (e.g., an Unreal Engine desktop PC with a dedicated GPU) on the same room circuit, add ~`250–450 W` for the PC during gameplay, bringing combined **Neural Lock + PC** wall draw to roughly **`375–575 W`**.
-
-### 3.3 What This Means on a Standard Household Circuit & Electric Bill
-* **Household Outlet & Breaker Load:**
-  * A standard North American bedroom/living-room circuit is **120V AC at 15 Amps (`1,800 W` max capacity, `1,440 W` continuous safe limit)**.
-  * At **`125 W` typical (`~1.04 A`)** and **`180 W` peak (`~1.50 A`)**, the Neural Lock hardware uses **less than 10% of a single standard household outlet's capacity**—roughly the same power as a bright desk lamp + laptop charger, and far less than a gaming PC, space heater (`1,500 W`), or hair dryer.
-  * Even combined with a gaming PC (`~400–550 W` total), it runs comfortably on a normal household wall outlet without tripping breakers or needing special 240V wiring.
-* **Estimated Household Electricity Cost (at `$0.15 / kWh` US average):**
-  * **Per 2-Hour Immersion Session (`125 W` avg = `0.25 kWh`):** **`~$0.04` (4 cents)** for the Neural Lock system alone.
-  * **Per Month (2 hours/day, 30 days = `7.5 kWh`):** **`~$1.13 / month`**.
-  * **24/7 Warm-Standby + 2 hrs/day Active (`~43 kWh / month`):** **`~$6.45 / month`**.
-
----
-
-## 4. Safety, Thermal & Fail-Safe Hardware Interlocks
-
-1. **Hardware Watchdog Cutoff (`1–5 ms` Heartbeat):** Independent safety MCU monitors the occipital hub and base station DSP; any missed heartbeat opens the physical power relay to `B1`, `B2`, `B3`, and `S1` drivers within milliseconds.
-2. **Normally-Open / Zero-Power Safe Default:** Unpowered gating and stimulation lines physically default to open/zero—unplugging the umbilical, hitting the **Hardware Panic Squeeze Switch**, or losing household wall power instantaneously releases Motor/Vocal Lock and restores normal mobility, speech, and sensation.
-3. **Closed-Loop Thermal Clamps:** Dual redundant thermistors at both the cranial liner and cervical Cooling Mantle enforce hard analog power throttling if skin-facing temperature rises above safe comfort thresholds (`> 38.5°C` skin contact limit).
-4. **Mechanical Quick-Release Latches:** Low-force breakaway latches on the crown strap, LFI visor, and cervical collar allow effortless physical removal in under 2 seconds at any time.
-
----
-
-## 5. Bench-to-Prototype Hardware Build Sequence
-
-1. **Step 1 — Desk Base Station & Safety Relay Board:** Build the isolated `24V/12V` power distribution unit, hardware watchdog MCU, panic cutoff relay, and thermistor thermal-clamp controller first so every subsequent test is hardware-protected.
-2. **Step 2 — Single OPM Pod & Hair-Standoff Fixture:** Assemble one complete 5-layer OPM sensor pod (elastomer tip, micro-spring guide, thermal barrier, vapor cell + nulling coil, TIA/ADC readout) and verify clean magnetic signal capture and thermal isolation.
-3. **Step 3 — Sectioned Crown Strip (`A1–A4`) & Flex-PCB Hub:** Populate a multi-pod test arc over `M1/Speech`, `S1`, and `PPC/V1-V2` zones with master clock sync and real-time EOG/EMG artifact cancellation.
-4. **Step 4 — LFI Optical Visor & Magnetically Decoupled Audio Rig:** Integrate the waveguide Light Field visor with gaze tracking and verify zero magnetic interference from the piezoelectric waveguide and bone-conduction audio drivers.
-5. **Step 5 — Articulated Linkage & Sectioned Cervical Collar (`B1–B3`):** Connect the dual-pivot neck arm and test `B1` motor/vocal gating, `B2` vestibular sync, and `B3` `tFUS` + Cooling Mantle under full POST and fail-safe verification.
+Want to refine any section inside this `DESIGN.md` block next—like expanding the **Unreal C++ data structs**, **Tier 1 chip-to-chip pinouts**, or **Stepping Stone 1 bench test steps**?
