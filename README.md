@@ -8,9 +8,22 @@
 
 ---
 
-## Initial Design Reference
+## Visual Reference & Hardware Diagrams
+
+| Reference Image | Repository Link | What It Depicts |
+| :--- | :--- | :--- |
+| **Initial System Design** | `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/init-design.webp` | High-level system architecture and closed-loop immersion overview. |
+| **Tier 1 Multi-Angle Layout** | `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/Screenshot%202026-12-03%20212635.png` | Multi-angle views of the Tier 1 scalp-level sensor pod layout, vertical stack, and cooling architecture. |
+| **Somatosensory Cortex (VC) Reference** | `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/VC.jpg` | Cortical / somatosensory target reference for direct tactile and proprioceptive synthesis. |
+| **Neck-to-Head Articulated Joint** | `https://github.com/Ren23447/neural-lock-immersion-system/blob/main/necktohead.jfif` | Mechanical and routing joint linking the cervical interface ("neckband") to the cranial headset. |
 
 ![Initial Neural Lock Immersion System Design](https://github.com/Ren23447/neural-lock-immersion-system/blob/main/init-design.webp)
+
+![Tier 1 Multi-Angle Chip & Cooling Layout](https://github.com/Ren23447/neural-lock-immersion-system/blob/main/Screenshot%202026-12-03%20212635.png)
+
+![Somatosensory Cortex Reference](https://github.com/Ren23447/neural-lock-immersion-system/blob/main/VC.jpg)
+
+![Neck-to-Head Joint Reference](https://github.com/Ren23447/neural-lock-immersion-system/blob/main/necktohead.jfif)
 
 ---
 
@@ -21,6 +34,7 @@ The **Neural Lock Immersion System** is a closed-loop, non-invasive neural and s
 ### Key Architectural Updates
 * **Elimination of External Haptic Suit:** The supplementary haptic suit (micro-fluidic pressure bladders and Peltier thermoelectric elements) has been formally removed. In a motor-locked full-dive architecture where descending physical limb execution is gated and real-world peripheral sensory inflow is attenuated at the thalamus, external suit actuators are counter-intuitive and redundant. All tactile, pressure, weight, resistance, thermal, and impact cues are synthesized natively through **Primary Somatosensory Cortex (S1)** neuromodulation synchronized with **vestibular**, **Light Field optical**, and **spatial audio** feedback.
 * **Sectioned Chip Topology by Functional Role:** Both the **Cranial OPM Lattice** and the **Articulated Cervical Interface Collar** are partitioned into isolated functional chip sections organized strictly by the biological signals they **read** (headset) or **intercept/modulate** (collar).
+* **Tier 1 Modular 4-Tile & Cooling Cross Design:** The scalp-closest sensor layer is organized into four isolated modular pod tiles separated by a central cross-shaped non-ferromagnetic cooling channel, with dedicated corner standoffs for separated analog power, digital data, master clock sync, and field-nulling control.
 * **Full Vision & Audio Immersion Engineering:** Incorporates complete hardware and signal-processing specifications for **Light Field Optical (LFI) visual rendering** (focal depth cues, gaze tracking, VOR stabilization, and V1/V2 engagement readout) and **3D world-anchored spatial audio** (HRTF spatialization, room/occlusion acoustics, magnetically decoupled waveguides/transducers, bone-conduction sub-bass presence, and thalamic background noise attenuation).
 * **Digital-Only Movement & Speech Gating:** Combines upstream cortical readout (motor and speech intent) with downstream cervical gating so the user moves and speaks freely inside the digital world while remaining physically stationary and silent in real life.
 
@@ -36,7 +50,7 @@ All neural readout and modulation operate strictly non-invasively from outside t
 | Biological Target | Anatomical Location | System Role | Target Oscillatory Bands / Pathways | Safety & Precision Controls |
 | :--- | :--- | :--- | :--- | :--- |
 | **Primary Motor Cortex (M1), SMA & Speech Motor Zones** | Precentral gyrus, medial frontal & ventral premotor cortex | **Intent Readout & Motor/Speech Lock Trigger:** Captures voluntary limb movement and speech/articulation planning prior to peripheral muscle or vocal fold execution, driving virtual avatar kinematics and digital voice while triggering cervical gating. | **Mu (8–12 Hz)** & **Beta (13–30 Hz)** event-related desynchronization (ERD); **Gamma (30–100+ Hz)** execution bursts. | Somatotopic channel weighting; eye/gaze cues preserved; resting respiratory rhythm kept untouched during vocal gating. |
-| **Primary Somatosensory Cortex (S1)** | Postcentral gyrus (Areas 3b, 1, 2) | **Direct Cortical Haptics (Full Suit Replacement):** Delivers temporally patterned neuromodulation simulating tactile contact onset, surface texture, object weight, grip resistance, thermal shifts, and impact transients directly at the cortical level. | **Beta (13–30 Hz)** & **Gamma (30–80 Hz)** patterned pulse trains modeled on mechanoreceptor (SA1/SA2, RA1/RA2) and proprioceptive firing profiles. | Strictly bounded amplitude, pulse width, and duty cycle; prevents paresthesia buzz and localized thermal buildup. |
+| **Primary Somatosensory Cortex (S1)** (`VC.jpg`) | Postcentral gyrus (Areas 3b, 1, 2) | **Direct Cortical Haptics (Full Suit Replacement):** Delivers temporally patterned neuromodulation simulating tactile contact onset, surface texture, object weight, grip resistance, thermal shifts, and impact transients directly at the cortical level. | **Beta (13–30 Hz)** & **Gamma (30–80 Hz)** patterned pulse trains modeled on mechanoreceptor (SA1/SA2, RA1/RA2) and proprioceptive firing profiles. | Strictly bounded amplitude, pulse width, and duty cycle; prevents paresthesia buzz and localized thermal buildup. |
 | **Posterior Parietal Cortex (PPC) & Parieto-Insular Vestibular Cortex (PIVC)** | Parietal lobe & posterior insula / parietal operculum | **Balance & Spatial Motion Sync:** Aligns perceived angular and linear acceleration with virtual camera motion and 3D spatial audio orientation to eliminate sensory conflict and cybersickness. | **Alpha (8–12 Hz)** spatial frame shifts; **Theta (4–8 Hz)** & **Gamma** navigation coupling; vestibular nerve/canal phase sync. | Vestibulo-ocular reflex (VOR) compensation applied to Light Field optics to prevent visual smear during head/eye motion. |
 | **Visual (V1/V2) & Auditory Cortices** | Occipital & superior temporal lobes | **Visual/Auditory Attention & Coherence Monitoring:** Tracks visual focal engagement, auditory attention state, and self-voice monitoring coherence to optimize rendering and sensory alignment. | **Occipital Alpha (8–12 Hz)** suppression during active focus; stimulus-locked **Gamma** tracking. | Passive readout only; optical and acoustic hardware magnetically decoupled from OPM sensor lattice. |
 | **Thalamus (Selective Relay Nuclei)** | Deep diencephalon (~4–6 cm depth; VPL/VPM, MGN/LGN) | **Selective Sensory Gating ("The Filter"):** Attenuates irrelevant real-world background stimuli (chair pressure, ambient room noise) so virtual visuals, spatial audio, and S1 haptics dominate perception. | Millimeter-focal (**~2 mm**) **Transcranial Focused Ultrasound (tFUS)** modulation of targeted sensory relay nuclei. | Acoustic skull/cervical aberration calibration; strict thermal and mechanical index caps; emergency pass-through rules. |
@@ -81,11 +95,27 @@ To eliminate the artificial "sound inside headphones" effect and make audio feel
 
 ---
 
-## 3. Hardware Subsystems & Sectioned Chip Topology
+## 3. Hardware Subsystems, Tier 1 Board Stack & Sectioned Chip Topology
 
-The hardware stack consists of two physically coupled, functionally isolated subsystems—the **Neural & Visual Headset** and the **Articulated Cervical Interface Collar**—connected via a dual-pivot **Articulated Linkage** and deterministic high-speed serial bus.
+The hardware stack consists of two physically coupled, functionally isolated subsystems—the **Neural & Visual Headset** and the **Articulated Cervical Interface Collar**—linked via the **Neck-to-Head Articulated Joint (`necktohead.jfif`)** and a deterministic high-speed serial bus.
 
-### 3.1 Subsystem A: Neural & Visual Headset (Cranial OPM Lattice & LFI Visor)
+### 3.1 Tier 1 Scalp-Level Board Stack, 4-Tile Grid & Cooling (`Screenshot 2026-12-03 212635.png`)
+To keep weak magnetic signals clean while managing vapor-cell heat and avoiding magnetic cross-talk, the layer closest to the scalp is partitioned into **four modular pod tiles** arranged around a **central cross-shaped cooling channel**, with each tile stacked vertically from the scalp upward:
+
+* **4-Tile Modular Grid & Corner Standoffs:**
+  * Four modular sensor tiles sit side-by-side in a grid separated by a cross-shaped non-ferromagnetic cooling channel, with star-routed connections (no daisy-chaining) and zero high-speed signal traces crossing the cooling channel.
+  * Each tile's four corner standoffs carry separated functions upward: **Clean Analog Power (`VCC/GND`)**, **Digital Data Out (`SPI/I2S`)**, **Master Clock Sync In**, and **Field-Nulling Control**.
+* **Vertical Layer Stack (Bottom to Top per Tile):**
+  * **Layer 0 (Scalp Interface & Thermal Barrier):** Thermal barrier insulation (silicone/aerogel) plus a micro-spring hair-parting standoff ring to block vapor-cell heat from soaking into the scalp while maintaining consistent standoff through hair.
+  * **Layer 1 (OPM Sensing Core):** Alkali vapor cell, micro-heater trace, VCSEL laser diode, and photodiode positioned close to the skull for strong magnetic coupling.
+  * **Layer 2 (Local Field-Nulling & Shielding):** Perimeter tri-axial micro-coils that cancel ambient/Earth magnetic fields and suppress cross-talk between neighboring tiles.
+  * **Layer 3 (Analog Front-End & Digitizer):** Low-noise transimpedance amplifier (TIA), lock-in demodulator, and 24-bit synchronous ADC that digitize signals right on the pod before long-run routing.
+  * **Layer 4 (Top Interconnect & Heat Spreader):** High-density board-to-board interconnect up to the higher board tier paired with a non-ferromagnetic graphite/copper heat-spreader tab.
+* **Cooling & Thermal Isolation Architecture:**
+  * Heat from the OPM core is blocked from the scalp via Layer 0 thermal barrier insulation and drawn laterally through Layer 4 graphite heat-spreader tabs into the central cross cooling channel.
+  * Low-flow non-ferromagnetic liquid micro-tubing / passive thermal routing in the cross channel carries heat away from the head without magnetic pumps or ferromagnetic hardware near the sensors, backed by per-tile thermistors.
+
+### 3.2 Subsystem A: Neural & Visual Headset (Cranial OPM Lattice & LFI Visor)
 
 #### A. Cranial OPM Lattice — Sectioned by What It Reads (`>500` Channel Target)
 The Cranial OPM Lattice is partitioned into **four isolated functional chip sections** organized strictly by the biological information each section reads:
@@ -113,10 +143,10 @@ Each individual OPM reading node on the cranial flex PCB is built as a four-stag
 #### C. Hair-Tolerant Pod Seating & Ergonomics
 * **Micro-Spring Compliant Standoffs:** Individual OPM sensor pods mount on low-friction micro-spring suspensions inside a ventilated conformal lattice, gently parting straight or layered hair to maintain a repeatable scalp standoff without pinching or rocking during head movement.
 * **Per-User "Hair Offset" Calibration:** Pre-start calibration measures each pod's baseline magnetic standoff profile so per-channel gain and beamforming weights automatically compensate for hair thickness.
-* **Counterbalanced Crown Architecture:** Balances the front Light Field visor against the rear occipital processing hub and articulated collar linkage to eliminate nasal and neck fatigue.
+* **Counterbalanced Crown Architecture:** Balances the front Light Field visor against the rear occipital processing hub and `necktohead.jfif` articulated linkage to eliminate nasal and neck fatigue.
 
-### 3.2 Subsystem B: Articulated Cervical Interface ("The Neck Piece")
-Connected to the rear occipital crown via an articulated linkage and equipped with a skin-contact **Cooling Mantle** and thermistor feedback, the Cervical Interface Collar is partitioned into **three isolated functional chip sections** organized by what each section intercepts or modulates:
+### 3.3 Subsystem B: Articulated Cervical Interface ("The Neck Piece")
+Connected to the rear occipital crown via the articulated linkage (`necktohead.jfif`) and equipped with a skin-contact **Cooling Mantle** and thermistor feedback, the Cervical Interface Collar is partitioned into **three isolated functional chip sections** organized by what each section intercepts or modulates:
 
 1. **Section B1 — Motor & Vocal Interception Array ("The Motor Lock"):**
    * **What It Intercepts:** Descending corticospinal motor signals (to limbs/torso) and active vocal/laryngeal/orofacial phonation drive upon verified intent triggers from Cranial Section A1.
@@ -179,7 +209,7 @@ Neural Lock cannot enter active immersion until passing a deterministic four-sta
 * **Per-User Calibration:** Adaptive mapping for individual cortical topography, hair standoff offsets, HRTF ear geometry, and sensory thresholds.
 
 ### Development Roadmap (Documentation to Full Prototype)
-1. **Phase 1 — Architectural & Safety Specifications (Current):** Complete repository documentation (`README.md`, `neural-lock-architecture-spec-v2.md`, `docs/safety-and-prestart.md`) covering the suit-free architecture, sectioned chip topology, vision/audio systems, and safety model.
+1. **Phase 1 — Architectural & Safety Specifications (Current):** Complete repository documentation (`README.md`, `neural-lock-architecture-spec-v2.md`, `docs/safety-and-prestart.md`) covering the suit-free architecture, Tier 1 4-tile + cooling layout, sectioned chip topology, vision/audio systems, and safety model.
 2. **Phase 2 — Single-Channel OPM & Thermal/Nulling Bench Prototype:** Build and validate one complete OPM reading node (optical/TIA front-end, thermal isolation PID, field-nulling coil driver, lock-in ADC) streaming to a PC harness.
 3. **Phase 3 — Sectioned Mini-Cluster (`M1/Speech` / `S1` / `PPC`) & Hair-Pod Testing:** Scale to a multi-pod cranial test strip with micro-spring hair standoffs, testing cross-section isolation, blink/EMG artifact rejection, and per-user calibration.
 4. **Phase 4 — Cervical Collar Gating, LFI Optics & Decoupled Spatial Audio Bench:** Prototype the sectioned cervical board (`B1` motor/speech lock, `B2` vestibular sync, `B3` `tFUS` + cooling mantle) alongside magnetically decoupled Light Field optics and 3D spatial/bone-conduction audio.
@@ -189,11 +219,9 @@ Neural Lock cannot enter active immersion until passing a deterministic four-sta
 
 ## Repository Purpose & Attribution
 
-This repository documents the original conceptual design, sectioned chip topology, vision and spatial audio engineering, hardware subsystems, safety model, and biological framework of the **Neural Lock Immersion System**. All architectural specifications and design documents committed here are authored by **Ren (Julian Riley Hunter)** to establish an open, timestamped record of the project's inception and ongoing development.
-
+This repository documents the original conceptual design, Tier 1 board and cooling layout, sectioned chip topology, vision and spatial audio engineering, hardware subsystems, safety model, and biological framework of the **Neural Lock Immersion System**. All architectural specifications and design documents committed here are authored by **Ren (Julian Riley Hunter)** to establish an open, timestamped record of the project's inception and ongoing development.
 
 ## Other Post Links
 
-https://dev.to/ren23447/building-the-neural-lock-integrating-real-time-biometrics-with-immersive-web-interfaces-2fp2
-
-https://news.ycombinator.com/item?id=50731553
+* [Building the Neural Lock: Integrating Real-Time Biometrics with Immersive Web Interfaces (DEV Community)](https://dev.to/ren23447/building-the-neural-lock-integrating-real-time-biometrics-with-immersive-web-interfaces-2fp2)
+* [Hacker News Discussion Thread](https://news.ycombinator.com/item?id=50731553)
